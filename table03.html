@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Tasks – Unlimited Compare</title>
+<style>
+    @import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazir-font@v30.1.0/dist/font-face.min.css');
+  :root{ --border:#e5e7eb; --muted:#6b7280; --bg:#f9fafb; --head:#f3f4f6; --accent:#111827; --diff:#fff7ed; --same:#f9fafb; --ok:#ecfdf5; }
+  *{box-sizing:border-box; font-family:'Vazir', sans-serif !important;}
+  body{margin:0;font-family:Vazirmatn,IRANSans,Segoe UI,Roboto,Arial,sans-serif;color:#111827;background:#fff}
+  h1{font-size:18px;margin:16px}
+  .card{margin:12px 16px;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px;background:var(--bg);border-bottom:1px solid var(--border)}
+  .toolbar > *{height:36px}
+  input[type="text"], select{padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:#fff}
+  label.chk{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+  button{border:1px solid var(--border);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  table{width:100%;border-collapse:separate;border-spacing:0}
+  thead th{background:var(--head);border-bottom:1px solid var(--border);padding:10px 8px;font-weight:700;text-align:center;font-size:13px;white-space:nowrap}
+  tbody td{border-bottom:1px solid var(--border);padding:10px 8px;text-align:center;font-size:13px}
+  tbody tr:hover td{background:#fcfcff}
+  .status{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px}
+  .Done{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+  .InProgress{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+  .Blocked{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3}
+  .nowrap{white-space:nowrap}
+  .actions{display:flex;gap:6px;justify-content:center}
+  /* Modal */
+  .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal{max-width:95vw;width:100%;max-height:90vh;overflow:auto;background:#fff;border-radius:12px;border:1px solid var(--border);box-shadow:0 10px 30px rgba(0,0,0,.2)}
+  .modal header{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--head);border-bottom:1px solid var(--border)}
+  .modal .content{padding:12px 16px}
+  /* Compare controls */
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .controls > *{height:34px}
+  /* Matrix view */
+  .matrix-wrap{overflow:auto;border:1px solid var(--border);border-radius:10px}
+  .matrix{border-collapse:separate;border-spacing:0;min-width:700px}
+  .matrix thead th,.matrix tbody td{border-bottom:1px solid var(--border);padding:8px 10px;vertical-align:top}
+  .matrix thead th{background:var(--head);position:sticky;top:0;z-index:2}
+  .matrix .rowlabel{position:sticky;right:0;background:#fff;z-index:1;white-space:nowrap;border-left:1px solid var(--border);font-weight:700}
+  .same td:not(.rowlabel){background:var(--same)}
+  .diff td:not(.rowlabel){background:var(--diff)}
+  .delta-plus{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:999px;padding:0 6px}
+  .delta-minus{background:#fff1f2;border:1px solid #fecdd3;border-radius:999px;padding:0 6px}
+  /* Stacked view */
+  .stack-group{border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden}
+  .stack-group h3{margin:0;background:var(--head);padding:8px 12px;font-size:14px}
+  .stack-row{display:grid;grid-template-columns:220px 1fr;gap:8px;padding:8px 12px;border-top:1px solid var(--border)}
+  .stack-row.diff{background:var(--diff)}
+  .stack-values{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{border:1px dashed var(--border);padding:2px 8px;border-radius:999px;font-size:12px}
+</style>
+</head>
+<body>
+  <h1>لیست تسک‌ها + مقایسه نامحدود</h1>
+
+  <section class="card">
+    <div class="toolbar">
+      <input id="q" type="text" placeholder="جستجو در عنوان یا واگذار شده به…"/>
+      <select id="statusFilter" title="وضعیت">
+        <option value="ALL">همه وضعیت‌ها</option>
+        <option value="Done">Done</option>
+        <option value="InProgress">In Progress</option>
+        <option value="Blocked">Blocked</option>
+      </select>
+      <button id="selectAll">انتخاب همه</button>
+      <button id="clearSel">حذف انتخاب</button>
+      <button id="compareBtn" disabled>Compare (0)</button>
+      <span class="muted" id="count" style="margin-inline-start:auto">— مورد</span>
+    </div>
+
+    <div style="overflow:auto">
+      <table id="grid" aria-label="Tasks">
+        <thead>
+          <tr>
+            <th style="width:44px">انتخاب</th>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Assignee</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th class="nowrap">Due Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"><!-- rows --></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Compare Modal -->
+  <div id="cmpBackdrop" class="backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document">
+      <header>
+        <strong>Compare</strong>
+        <button id="closeCmp">بستن</button>
+      </header>
+      <div class="content">
+        <div class="controls">
+          <select id="viewMode">
+            <option value="matrix">Matrix</option>
+            <option value="stacked">Stacked</option>
+            <option value="delta">Delta</option>
+          </select>
+          <label class="chk"><input id="onlyDiff" type="checkbox"/> فقط اختلاف‌ها</label>
+          <label>Baseline:
+            <select id="baseline"></select>
+          </label>
+          <label class="chk"><input id="sortVariance" type="checkbox"/> Sort by variance</label>
+          <button id="exportCsv">Export CSV</button>
+        </div>
+        <div id="cmpHost"><!-- views render here --></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ---------- Demo Data (~30 fields) ---------- */
+const tasks = [
+  { id:101,title:"Implement login flow",assignee:"Ali",status:"InProgress",priority:2,due:"2025-08-25",
+    project:"Routinet",sprint:"S-42",epic:"Auth Revamp",type:"Feature",storyPoints:8,kpi1:0.8,kpi2:0.6,kpi3:0.7,
+    createdAt:"2025-08-01",updatedAt:"2025-08-16",lastActivity:"2025-08-16 10:22",
+    reviewer:"Maria",reporter:"PM",risk:"Low",severity:"Medium",
+    tags:["auth","frontend"],environment:"Web",component:"UI",
+    description:"Add JWT-based login with refresh token.",
+    phone:"+49 151 2345",email:"ali@demo.com",city:"Berlin",country:"DE",
+    estimateH:24,spentH:12,velocity:30,acceptance:"User can login and stay logged in.",notes:"Waiting for backend confirm."
+  },
+  { id:102,title:"Fix payment rounding",assignee:"Saeed",status:"Done",priority:1,due:"2025-08-12",
+    project:"Platform",sprint:"S-41",epic:"Billing",type:"Bug",storyPoints:3,kpi1:0.9,kpi2:0.85,kpi3:0.88,
+    createdAt:"2025-07-28",updatedAt:"2025-08-12",lastActivity:"2025-08-12 17:01",
+    reviewer:"Hannah",reporter:"Finance",risk:"Medium",severity:"High",
+    tags:["billing","math"],environment:"API",component:"Payments",
+    description:"Rounding error when currency is IRR.",
+    phone:"+98 912 000",email:"saeed@demo.com",city:"Tehran",country:"IR",
+    estimateH:10,spentH:8,velocity:28,acceptance:"Amounts match accounting reports.",notes:"Deployed to prod."
+  },
+  { id:103,title:"Create dashboard widgets",assignee:"Maria",status:"Blocked",priority:3,due:"2025-09-05",
+    project:"VisionMetrics",sprint:"S-43",epic:"Dashboard",type:"Feature",storyPoints:13,kpi1:0.7,kpi2:0.62,kpi3:0.65,
+    createdAt:"2025-08-05",updatedAt:"2025-08-15",lastActivity:"2025-08-15 09:44",
+    reviewer:"Jonas",reporter:"PM",risk:"High",severity:"Medium",
+    tags:["ux","charts"],environment:"Web",component:"Dashboard",
+    description:"Widgets for KPIs, filters, and drill-down.",
+    phone:"+49 160 555",email:"maria@demo.com",city:"Munich",country:"DE",
+    estimateH:40,spentH:2,velocity:18,acceptance:"KPIs visible and interactive.",notes:"Blocked by API"
+  },
+  { id:104,title:"Refactor notification service",assignee:"Niloofar",status:"Done",priority:2,due:"2025-08-10",
+    project:"TaskMan",sprint:"S-41",epic:"Infra",type:"Task",storyPoints:5,kpi1:0.93,kpi2:0.88,kpi3:0.9,
+    createdAt:"2025-07-30",updatedAt:"2025-08-10",lastActivity:"2025-08-10 14:10",
+    reviewer:"Board",reporter:"Ops",risk:"Low",severity:"Low",
+    tags:["infra","queues"],environment:"Backend",component:"Notifications",
+    description:"Replace legacy queue with modern lib.",
+    phone:"+49 151 445",email:"nilo@demo.com",city:"Hamburg",country:"DE",
+    estimateH:16,spentH:16,velocity:32,acceptance:"No message loss; retries.",notes:""
+  }
+];
+
+/* ---------- Field groups for organization ---------- */
+const fieldGroups = {
+  "Identity":["id","title","type","epic","project","sprint"],
+  "People":["assignee","reviewer","reporter"],
+  "Status":["status","priority","risk","severity"],
+  "Time":["due","createdAt","updatedAt","lastActivity","storyPoints","estimateH","spentH","velocity"],
+  "System":["environment","component","city","country"],
+  "KPIs":["kpi1","kpi2","kpi3"],
+  "Meta":["tags","description","acceptance","notes"]
+};
+const titles = {
+  id:"ID", title:"Title", assignee:"Assignee", status:"Status", priority:"Priority", due:"Due Date",
+  project:"Project", sprint:"Sprint", epic:"Epic", type:"Type", storyPoints:"Story Points",
+  kpi1:"KPI 1", kpi2:"KPI 2", kpi3:"KPI 3",
+  createdAt:"Created At", updatedAt:"Updated At", lastActivity:"Last Activity",
+  reviewer:"Reviewer", reporter:"Reporter", risk:"Risk", severity:"Severity",
+  tags:"Tags", environment:"Environment", component:"Component",
+  description:"Description", phone:"Phone", email:"Email", city:"City", country:"Country",
+  estimateH:"Estimate (h)", spentH:"Spent (h)", velocity:"Velocity",
+  acceptance:"Acceptance", notes:"Notes"
+};
+const allFields = Object.values(fieldGroups).flat();
+
+/* ---------- Page filters & selection ---------- */
+let query = "";
+let statusFilter = "ALL";
+let selectedIds = new Set();
+
+const tbody = document.getElementById("tbody");
+const countEl = document.getElementById("count");
+const compareBtn = document.getElementById("compareBtn");
+
+function filtered(){
+  return tasks.filter(t=>{
+    const q = query.trim().toLowerCase();
+    const okQ = !q || t.title.toLowerCase().includes(q) || (t.assignee||"").toLowerCase().includes(q);
+    const okStatus = statusFilter==="ALL" ? true : t.status===statusFilter;
+    return okQ && okStatus;
+  });
+}
+function renderTable(){
+  const data = filtered();
+  countEl.textContent = `${data.length} مورد`;
+  tbody.innerHTML = data.map(t=>`
+    <tr>
+      <td><input type="checkbox" ${selectedIds.has(t.id)?'checked':''} onchange="toggleSelect(${t.id}, this.checked)"/></td>
+      <td>${t.id}</td>
+      <td style="text-align:right">${t.title}</td>
+      <td>${t.assignee||""}</td>
+      <td><span class="status ${t.status.replace(' ','')}">${t.status}</span></td>
+      <td>${t.priority}</td>
+      <td class="nowrap">${t.due}</td>
+      <td class="actions"><button onclick="openCompare([${t.id}])">Quick Compare</button></td>
+    </tr>
+  `).join("");
+  // دکمه مقایسه: حداقل 2 انتخاب لازم است، اما سقفی وجود ندارد
+  const cnt = selectedIds.size;
+  compareBtn.textContent = `Compare (${cnt})`;
+  compareBtn.disabled = cnt < 2;
+}
+window.toggleSelect = (id, checked)=>{ if(checked) selectedIds.add(id); else selectedIds.delete(id); renderTable(); };
+
+document.getElementById('q').addEventListener('input', e=>{ query=e.target.value; renderTable(); });
+document.getElementById('statusFilter').addEventListener('change', e=>{ statusFilter=e.target.value; renderTable(); });
+document.getElementById('selectAll').addEventListener('click', ()=>{ filtered().forEach(t=>selectedIds.add(t.id)); renderTable(); });
+document.getElementById('clearSel').addEventListener('click', ()=>{ selectedIds.clear(); renderTable(); });
+compareBtn.addEventListener('click', ()=> openCompare([...selectedIds]));
+
+/* ---------- Compare Modal & modes ---------- */
+const cmpBackdrop = document.getElementById('cmpBackdrop');
+const cmpHost = document.getElementById('cmpHost');
+const viewModeSel = document.getElementById('viewMode');
+const onlyDiff = document.getElementById('onlyDiff');
+const baselineSel = document.getElementById('baseline');
+const sortVariance = document.getElementById('sortVariance');
+document.getElementById('closeCmp').addEventListener('click', closeCompare);
+cmpBackdrop.addEventListener('click', e=>{ if(e.target===cmpBackdrop) closeCompare(); });
+
+let compareItems = []; // objects
+let baselineId = null;
+
+function openCompare(ids){
+  // اگر آرایه خالی بود، از selectedIds استفاده کن
+  const idList = ids && ids.length ? ids : [...selectedIds];
+  compareItems = idList.map(id=>tasks.find(t=>t.id===id)).filter(Boolean);
+  if(compareItems.length < 2) return;
+
+  // baseline پر شود (پیش‌فرض: اولین)
+  baselineSel.innerHTML = compareItems.map(t=>`<option value="${t.id}">#${t.id} – ${t.title}</option>`).join("");
+  baselineId = compareItems[0].id;
+  baselineSel.value = String(baselineId);
+
+  renderCompareView();
+  cmpBackdrop.style.display='flex';
+  cmpBackdrop.setAttribute('aria-hidden','false');
+}
+
+viewModeSel.addEventListener('change', renderCompareView);
+onlyDiff.addEventListener('change', renderCompareView);
+baselineSel.addEventListener('change', e=>{ baselineId = Number(e.target.value); renderCompareView(); });
+sortVariance.addEventListener('change', renderCompareView);
+
+function closeCompare(){ cmpBackdrop.style.display='none'; cmpBackdrop.setAttribute('aria-hidden','true'); }
+
+function renderCompareView(){
+  const mode = viewModeSel.value; // matrix | stacked | delta
+  if(mode === "matrix") renderMatrix();
+  else if(mode === "stacked") renderStacked();
+  else renderDelta();
+}
+
+/* ---------- Utilities ---------- */
+const valToText = v => Array.isArray(v) ? v.join(", ") : (v ?? "");
+function rowVariance(values){
+  // variance ساده: تعداد مقادیر یکتا
+  const uniq = new Set(values.map(v=>String(v)));
+  return uniq.size; // هر چه بزرگ‌تر، اختلاف بیشتر
+}
+function shouldHideRow(values){
+  if(!onlyDiff.checked) return false;
+  const uniq = new Set(values.map(v=>String(v)));
+  return uniq.size === 1;
+}
+function sortFieldsByVariance(items, fields){
+  if(!sortVariance.checked) return fields;
+  const scored = fields.map(f=>{
+    const vals = items.map(it=>valToText(it[f]));
+    return {f, score: rowVariance(vals)};
+  });
+  scored.sort((a,b)=>b.score-a.score);
+  return scored.map(x=>x.f);
+}
+
+/* ---------- Matrix view ---------- */
+function renderMatrix(){
+  const items = compareItems;
+  const fields = sortFieldsByVariance(items, allFields.slice());
+  let thead = `<tr><th class="rowlabel">Field</th>${items.map(t=>`<th>#${t.id}<div class="muted" style="font-weight:400">${t.title}</div></th>`).join("")}</tr>`;
+  let rows = "";
+  fields.forEach(key=>{
+    const values = items.map(it=>valToText(it[key]));
+    if(shouldHideRow(values)) return;
+    const allSame = new Set(values.map(v=>String(v))).size===1;
+    rows += `<tr class="${allSame?'same':'diff'}">
+      <td class="rowlabel">${titles[key]||key}</td>
+      ${values.map(v=>`<td>${v||'<span class="muted">—</span>'}</td>`).join("")}
+    </tr>`;
+  });
+  cmpHost.innerHTML = `
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead>${thead}</thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ---------- Stacked view (بدون اسکرول افقی) ---------- */
+function renderStacked(){
+  const items = compareItems;
+  const groups = Object.entries(fieldGroups);
+  let html = "";
+  groups.forEach(([g, fields])=>{
+    // مرتب‌سازی بر اساس واریانس اگر لازم بود
+    const fs = sortFieldsByVariance(items, fields.slice());
+    let inner = "";
+    fs.forEach(key=>{
+      const values = items.map(it=>valToText(it[key]));
+      if(shouldHideRow(values)) return;
+      const allSame = new Set(values.map(v=>String(v))).size===1;
+      inner += `
+        <div class="stack-row ${allSame?'':'diff'}">
+          <div><b>${titles[key]||key}</b></div>
+          <div class="stack-values">
+            ${items.map((it,i)=>`<div class="pill">#${it.id}: ${values[i]||'—'}</div>`).join("")}
+          </div>
+        </div>
+      `;
+    });
+    if(inner.trim()!==""){
+      html += `<div class="stack-group"><h3>${g}</h3>${inner}</div>`;
+    }
+  });
+  cmpHost.innerHTML = html || `<div class="muted">موردی برای نمایش وجود ندارد.</div>`;
+}
+
+/* ---------- Delta view (با Baseline) ---------- */
+function renderDelta(){
+  const items = compareItems;
+  const base = items.find(x=>x.id===baselineId) || items[0];
+  const fields = sortFieldsByVariance(items, allFields.slice());
+  let thead = `<tr><th class="rowlabel">Field</th><th class="rowlabel">Baseline<br>#${base.id}</th>${items.filter(x=>x.id!==base.id).map(t=>`<th>#${t.id}<div class="muted" style="font-weight:400">${t.title}</div></th>`).join("")}</tr>`;
+  let rows = "";
+  fields.forEach(key=>{
+    const baseVal = base[key];
+    const others = items.filter(x=>x.id!==base.id);
+    const vals = others.map(it=>it[key]);
+    const values = [baseVal, ...vals];
+    if(shouldHideRow(values.map(valToText))) return;
+
+    const tds = others.map(it=>{
+      const v = it[key];
+      // تفاوت عددی/تاریخی/رشته‌ای را ساده نشان می‌دهیم
+      let cell = valToText(v);
+      if(typeof v === "number" && typeof baseVal === "number"){
+        const d = v - baseVal;
+        cell += ` &nbsp; <span class="${d>=0?'delta-plus':'delta-minus'}">Δ ${d.toFixed(2)}</span>`;
+      }else{
+        const same = String(valToText(v))===String(valToText(baseVal));
+        if(!same) cell = `<span style="font-weight:700">${cell}</span>`;
+      }
+      return `<td>${cell || '<span class="muted">—</span>'}</td>`;
+    }).join("");
+
+    const allSame = values.every(v=>String(valToText(v))===String(valToText(baseVal)));
+    rows += `<tr class="${allSame?'same':'diff'}">
+      <td class="rowlabel">${titles[key]||key}</td>
+      <td class="rowlabel">${valToText(baseVal) || '<span class="muted">—</span>'}</td>
+      ${tds}
+    </tr>`;
+  });
+
+  cmpHost.innerHTML = `
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead>${thead}</thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ---------- Export CSV (نمای فعلی) ---------- */
+document.getElementById('exportCsv').addEventListener('click', ()=>{
+  const mode = viewModeSel.value;
+  let rows = [];
+  if(mode==="matrix"){
+    // header
+    rows.push(["Field", ...compareItems.map(t=>`#${t.id}`)]);
+    sortFieldsByVariance(compareItems, allFields.slice()).forEach(key=>{
+      const vals = compareItems.map(it=>valToText(it[key]));
+      if(shouldHideRow(vals)) return;
+      rows.push([titles[key]||key, ...vals]);
+    });
+  }else if(mode==="stacked"){
+    rows.push(["Group","Field","Item","Value"]);
+    Object.entries(fieldGroups).forEach(([g,fs])=>{
+      sortFieldsByVariance(compareItems, fs.slice()).forEach(key=>{
+        const vals = compareItems.map(it=>valToText(it[key]));
+        if(shouldHideRow(vals)) return;
+        compareItems.forEach((it,i)=> rows.push([g, titles[key]||key, `#${it.id}`, vals[i]]));
+      });
+    });
+  }else{ // delta
+    const base = compareItems.find(x=>x.id===baselineId) || compareItems[0];
+    rows.push(["Field","Baseline", ...compareItems.filter(x=>x.id!==base.id).map(t=>`#${t.id}`)]);
+    sortFieldsByVariance(compareItems, allFields.slice()).forEach(key=>{
+      const baseVal = valToText(base[key]);
+      const vals = compareItems.filter(x=>x.id!==base.id).map(it=>valToText(it[key]));
+      if(shouldHideRow([baseVal, ...vals])) return;
+      rows.push([titles[key]||key, baseVal, ...vals]);
+    });
+  }
+  const csv = rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href=url; a.download=`compare_${viewModeSel.value}.csv`; a.click();
+  URL.revokeObjectURL(url);
+});
+
+/* ---------- Init ---------- */
+renderTable();
+</script>
+</body>
+</html>

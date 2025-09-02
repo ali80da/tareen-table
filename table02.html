@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Tasks – Compare Mode</title>
+<style>
+    @import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazir-font@v30.1.0/dist/font-face.min.css');
+  :root{ --border:#e5e7eb; --muted:#6b7280; --bg:#f9fafb; --head:#f3f4f6; --accent:#111827; --diff:#fff7ed; --same:#f9fafb; font-family:'Vazir', sans-serif !important;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Vazirmatn,IRANSans,Segoe UI,Roboto,Arial,sans-serif;color:#111827;background:#fff}
+  h1{font-size:18px;margin:16px}
+  .card{margin:12px 16px;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px;background:var(--bg);border-bottom:1px solid var(--border)}
+  .toolbar > *{height:36px}
+  input[type="text"], select{padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:#fff}
+  label.chk{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+  button{border:1px solid var(--border);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  table{width:100%;border-collapse:separate;border-spacing:0}
+  thead th{background:var(--head);border-bottom:1px solid var(--border);padding:10px 8px;font-weight:700;text-align:center;font-size:13px;white-space:nowrap}
+  tbody td{border-bottom:1px solid var(--border);padding:10px 8px;text-align:center;font-size:13px}
+  tbody tr:hover td{background:#fcfcff}
+  .status{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px}
+  .Done{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+  .InProgress{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+  .Blocked{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3}
+  .nowrap{white-space:nowrap}
+  .actions{display:flex;gap:6px;justify-content:center}
+  /* Modal (details) from previous sample */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal{max-width:880px;width:100%;max-height:80vh;overflow:auto;background:#fff;border-radius:12px;border:1px solid var(--border);box-shadow:0 10px 30px rgba(0,0,0,.2)}
+  .modal header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--head);border-bottom:1px solid var(--border)}
+  .modal .content{padding:12px 16px}
+  .kv{display:grid;grid-template-columns:160px 1fr;gap:8px;border-bottom:1px dashed var(--border);padding:8px 0}
+  .kv b{color:#374151}
+  .pill{border:1px dashed var(--border);padding:2px 8px;border-radius:999px;font-size:12px}
+  .muted{color:var(--muted)}
+  /* Compare Modal */
+  .compare-modal{max-width:1200px}
+  .compare-grid{width:100%;border-collapse:separate;border-spacing:0}
+  .compare-grid th, .compare-grid td{border-bottom:1px solid var(--border);padding:10px;vertical-align:top}
+  .compare-grid thead th{background:var(--head);text-align:center;font-weight:700}
+  .compare-row.same td{background:var(--same);}
+  .compare-row.diff td{background:var(--diff);}
+  .compare-controls{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+</style>
+</head>
+<body>
+  <h1>لیست تسک‌ها + حالت مقایسه</h1>
+
+  <section class="card">
+    <div class="toolbar">
+      <input id="q" type="text" placeholder="جستجو در عنوان یا واگذار شده به…"/>
+      <select id="statusFilter" title="وضعیت">
+        <option value="ALL">همه وضعیت‌ها</option>
+        <option value="Done">Done</option>
+        <option value="InProgress">In Progress</option>
+        <option value="Blocked">Blocked</option>
+      </select>
+      <label class="chk"><input id="onlyDone" type="checkbox"/> فقط DONE</label>
+      <button id="compareBtn" disabled>Compare (0)</button>
+      <span class="muted" id="count" style="margin-inline-start:auto">— مورد</span>
+    </div>
+
+    <div style="overflow:auto">
+      <table id="grid" aria-label="Tasks">
+        <thead>
+          <tr>
+            <th style="width:44px">انتخاب</th>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Assignee</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th class="nowrap">Due Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"><!-- rows --></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Details Modal (همان قبلی برای یک آیتم) -->
+  <div id="backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document">
+      <header>
+        <strong id="modalTitle">Task Details</strong>
+        <button id="closeModal">بستن</button>
+      </header>
+      <div class="content" id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- Compare Modal -->
+  <div id="compareBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal compare-modal" role="document">
+      <header>
+        <strong>Compare Tasks</strong>
+        <button id="closeCompare">بستن</button>
+      </header>
+      <div class="content">
+        <div class="compare-controls">
+          <label class="chk"><input id="onlyDiff" type="checkbox"/> فقط اختلاف‌ها</label>
+          <span class="muted">تا 4 مورد را می‌توانید مقایسه کنید</span>
+        </div>
+        <table id="compareGrid" class="compare-grid"></table>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ---------- Demo Data (هر تسک دارای ~30 فیلد) ---------- */
+const tasks = [
+  {
+    id: 101, title: "Implement login flow", assignee: "Ali", status: "InProgress", priority: 2, due: "2025-08-25",
+    project:"Routinet", sprint:"S-42", epic:"Auth Revamp",
+    type:"Feature", storyPoints:8, kpi1:0.8, kpi2:0.6, kpi3:0.7,
+    createdAt:"2025-08-01", updatedAt:"2025-08-16", lastActivity:"2025-08-16 10:22",
+    reviewer:"Maria", reporter:"PM", risk:"Low", severity:"Medium",
+    tags:["auth","frontend"], environment:"Web", component:"UI",
+    description:"Add JWT-based login with refresh token.",
+    phone:"+49 151 2345", email:"ali@demo.com", city:"Berlin", country:"DE",
+    estimateH:24, spentH:12, velocity:30,
+    acceptance:"User can login and stay logged in.",
+    notes:"Waiting for backend confirm."
+  },
+  {
+    id: 102, title: "Fix payment rounding", assignee: "Saeed", status: "Done", priority: 1, due: "2025-08-12",
+    project:"Platform", sprint:"S-41", epic:"Billing",
+    type:"Bug", storyPoints:3, kpi1:0.9, kpi2:0.85, kpi3:0.88,
+    createdAt:"2025-07-28", updatedAt:"2025-08-12", lastActivity:"2025-08-12 17:01",
+    reviewer:"Hannah", reporter:"Finance", risk:"Medium", severity:"High",
+    tags:["billing","math"], environment:"API", component:"Payments",
+    description:"Rounding error when currency is IRR.",
+    phone:"+98 912 000", email:"saeed@demo.com", city:"Tehran", country:"IR",
+    estimateH:10, spentH:8, velocity:28,
+    acceptance:"Amounts match accounting reports.",
+    notes:"Deployed to prod."
+  },
+  {
+    id: 103, title: "Create dashboard widgets", assignee: "Maria", status: "Blocked", priority: 3, due: "2025-09-05",
+    project:"VisionMetrics", sprint:"S-43", epic:"Dashboard",
+    type:"Feature", storyPoints:13, kpi1:0.7, kpi2:0.62, kpi3:0.65,
+    createdAt:"2025-08-05", updatedAt:"2025-08-15", lastActivity:"2025-08-15 09:44",
+    reviewer:"Jonas", reporter:"PM", risk:"High", severity:"Medium",
+    tags:["ux","charts"], environment:"Web", component:"Dashboard",
+    description:"Widgets for KPIs, filters, and drill-down.",
+    phone:"+49 160 555", email:"maria@demo.com", city:"Munich", country:"DE",
+    estimateH:40, spentH:2, velocity:18,
+    acceptance:"KPIs visible and interactive.",
+    notes:"Blocked by API"
+  },
+  {
+    id: 104, title: "Refactor notification service", assignee: "Niloofar", status: "Done", priority: 2, due: "2025-08-10",
+    project:"TaskMan", sprint:"S-41", epic:"Infra",
+    type:"Task", storyPoints:5, kpi1:0.93, kpi2:0.88, kpi3:0.9,
+    createdAt:"2025-07-30", updatedAt:"2025-08-10", lastActivity:"2025-08-10 14:10",
+    reviewer:"Board", reporter:"Ops", risk:"Low", severity:"Low",
+    tags:["infra","queues"], environment:"Backend", component:"Notifications",
+    description:"Replace legacy queue with modern lib.",
+    phone:"+49 151 445", email:"nilo@demo.com", city:"Hamburg", country:"DE",
+    estimateH:16, spentH:16, velocity:32,
+    acceptance:"No message loss; retries.",
+    notes:""
+  }
+];
+
+/* ---------- State ---------- */
+let query = "";
+let statusFilter = "ALL";
+let onlyDone = false;
+let selectedIds = new Set();
+
+/* ---------- Filters ---------- */
+function filtered() {
+  return tasks.filter(t=>{
+    const q = query.trim().toLowerCase();
+    const matchesQ = !q || (t.title.toLowerCase().includes(q) || (t.assignee||"").toLowerCase().includes(q));
+    const matchesStatus = statusFilter==='ALL' ? true : t.status===statusFilter;
+    const matchesOnlyDone = !onlyDone || t.status==='Done';
+    return matchesQ && matchesStatus && matchesOnlyDone;
+  });
+}
+
+/* ---------- Render Table ---------- */
+const tbody = document.getElementById("tbody");
+const countEl = document.getElementById("count");
+const compareBtn = document.getElementById("compareBtn");
+
+function render(){
+  const data = filtered();
+  countEl.textContent = `${data.length} مورد`;
+  tbody.innerHTML = data.map(t=>`
+    <tr>
+      <td><input type="checkbox" ${selectedIds.has(t.id)?'checked':''} onchange="toggleSelect(${t.id}, this.checked)"/></td>
+      <td>${t.id}</td>
+      <td style="text-align:right">${t.title}</td>
+      <td>${t.assignee || ""}</td>
+      <td><span class="status ${t.status.replace(' ','')}">${t.status}</span></td>
+      <td>${t.priority}</td>
+      <td class="nowrap">${t.due}</td>
+      <td class="actions">
+        <button onclick='openDetails(${t.id})'>جزئیات</button>
+      </td>
+    </tr>
+  `).join("");
+
+  // به‌روزرسانی دکمه Compare
+  const cnt = selectedIds.size;
+  compareBtn.textContent = `Compare (${cnt})`;
+  compareBtn.disabled = !(cnt >= 2 && cnt <= 4);
+}
+render();
+
+window.toggleSelect = (id, checked)=>{
+  if (checked) selectedIds.add(id); else selectedIds.delete(id);
+  render();
+};
+
+/* ---------- Toolbar events ---------- */
+document.getElementById('q').addEventListener('input', e=>{ query = e.target.value; render(); });
+document.getElementById('statusFilter').addEventListener('change', e=>{ statusFilter = e.target.value; render(); });
+document.getElementById('onlyDone').addEventListener('change', e=>{ onlyDone = e.target.checked; render(); });
+compareBtn.addEventListener('click', openCompare);
+
+/* ---------- Details Modal (single item) ---------- */
+const backdrop = document.getElementById('backdrop');
+const modalTitle = document.getElementById('modalTitle');
+const modalContent = document.getElementById('modalContent');
+
+function openDetails(id){
+  const t = tasks.find(x=>x.id===id);
+  if(!t) return;
+  modalTitle.textContent = `Task #${t.id} – ${t.title}`;
+  const kv = (k,v)=> `<div class="kv"><b>${k}</b><div>${v ?? ""}</div></div>`;
+  modalContent.innerHTML = `
+    ${kv("Title", t.title)}
+    ${kv("Assignee", t.assignee)}
+    ${kv("Status", `<span class="status ${t.status.replace(' ','')}">${t.status}</span>`)}
+    ${kv("Priority", t.priority)}
+    ${kv("Due Date", t.due)}
+    ${kv("Project", t.project)}
+    ${kv("Sprint", t.sprint)}
+    ${kv("Epic", t.epic)}
+    ${kv("Type", t.type)}
+    ${kv("Story Points", t.storyPoints)}
+    ${kv("KPIs", `K1: ${t.kpi1} &nbsp;|&nbsp; K2: ${t.kpi2} &nbsp;|&nbsp; K3: ${t.kpi3}`)}
+    ${kv("Created At", t.createdAt)}
+    ${kv("Updated At", t.updatedAt)}
+    ${kv("Last Activity", t.lastActivity)}
+    ${kv("Reviewer", t.reviewer)}
+    ${kv("Reporter", t.reporter)}
+    ${kv("Risk", t.risk)}
+    ${kv("Severity", t.severity)}
+    ${kv("Tags", (t.tags||[]).map(x=>`<span class="pill">${x}</span>`).join(" "))}
+    ${kv("Environment", t.environment)}
+    ${kv("Component", t.component)}
+    ${kv("Description", `<span class="muted">${t.description}</span>`)}
+    ${kv("City/Country", `${t.city} / ${t.country}`)}
+    ${kv("Estimate (h)", t.estimateH)}
+    ${kv("Spent (h)", t.spentH)}
+    ${kv("Velocity", t.velocity)}
+    ${kv("Acceptance", `<span class="muted">${t.acceptance}</span>`)}
+    ${kv("Notes", `<span class="muted">${t.notes||"—"}</span>`)}
+  `;
+  backdrop.style.display='flex';
+  backdrop.setAttribute('aria-hidden','false');
+}
+document.getElementById('closeModal').addEventListener('click', closeModal);
+backdrop.addEventListener('click', e=>{ if(e.target===backdrop) closeModal(); });
+function closeModal(){ backdrop.style.display='none'; backdrop.setAttribute('aria-hidden','true'); }
+
+/* ---------- Compare Modal (multiple items) ---------- */
+const compareBackdrop = document.getElementById('compareBackdrop');
+const compareGrid = document.getElementById('compareGrid');
+const onlyDiff = document.getElementById('onlyDiff');
+document.getElementById('closeCompare').addEventListener('click', closeCompare);
+compareBackdrop.addEventListener('click', e=>{ if(e.target===compareBackdrop) closeCompare(); });
+
+/* فیلدهای مقایسه (می‌تونی اضافه/کم کنی) */
+const compareFields = [
+  ["id","ID"],
+  ["title","Title"],
+  ["assignee","Assignee"],
+  ["status","Status"],
+  ["priority","Priority"],
+  ["due","Due Date"],
+  ["project","Project"],
+  ["sprint","Sprint"],
+  ["epic","Epic"],
+  ["type","Type"],
+  ["storyPoints","Story Points"],
+  ["kpi1","KPI 1"], ["kpi2","KPI 2"], ["kpi3","KPI 3"],
+  ["estimateH","Estimate (h)"], ["spentH","Spent (h)"], ["velocity","Velocity"],
+  ["risk","Risk"], ["severity","Severity"],
+  ["reviewer","Reviewer"], ["reporter","Reporter"],
+  ["environment","Environment"], ["component","Component"],
+  ["city","City"], ["country","Country"],
+  ["createdAt","Created At"], ["updatedAt","Updated At"], ["lastActivity","Last Activity"],
+  ["tags","Tags"],
+];
+
+function openCompare(){
+  const ids = [...selectedIds];
+  const items = ids.map(id=>tasks.find(t=>t.id===id)).filter(Boolean);
+  if(items.length < 2) return;
+
+  renderCompareGrid(items);
+  compareBackdrop.style.display='flex';
+  compareBackdrop.setAttribute('aria-hidden','false');
+}
+
+function renderCompareGrid(items){
+  // هدر: نام/ID هر آیتم
+  const headCols = items.map(t=>`<th>Task #${t.id}<div class="muted">${t.title}</div></th>`).join("");
+  let rowsHtml = "";
+
+  compareFields.forEach(([key,label])=>{
+    const values = items.map(it => {
+      let v = it[key];
+      if (Array.isArray(v)) v = v.join(", ");
+      return v ?? "";
+    });
+    const allSame = values.every(v=>String(v)===String(values[0]));
+    if (onlyDiff.checked && allSame) return; // در حالت فقط اختلاف‌ها، سطرهای یکسان حذف می‌شوند
+
+    const tds = values.map(v=>`<td>${formatCell(key, v)}</td>`).join("");
+    rowsHtml += `<tr class="compare-row ${allSame ? 'same':'diff'}">
+      <th style="text-align:right;white-space:nowrap">${label}</th>
+      ${tds}
+    </tr>`;
+  });
+
+  compareGrid.innerHTML = `
+    <thead>
+      <tr>
+        <th></th>
+        ${headCols}
+      </tr>
+    </thead>
+    <tbody>
+      ${rowsHtml}
+    </tbody>
+  `;
+}
+
+function formatCell(key, v){
+  if (key==="status") {
+    const cls = String(v).replace(' ','');
+    return `<span class="status ${cls}">${v}</span>`;
+  }
+  return v === "" ? `<span class="muted">—</span>` : v;
+}
+
+onlyDiff.addEventListener('change', ()=>{
+  const ids = [...selectedIds];
+  const items = ids.map(id=>tasks.find(t=>t.id===id)).filter(Boolean);
+  renderCompareGrid(items);
+});
+
+function closeCompare(){
+  compareBackdrop.style.display='none';
+  compareBackdrop.setAttribute('aria-hidden','true');
+}
+</script>
+</body>
+</html>

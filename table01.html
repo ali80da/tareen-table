@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Tasks – Pro Table (No Horizontal Scroll)</title>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazir-font@v30.1.0/dist/font-face.min.css');
+  :root{
+    --border:#e5e7eb; --muted:#6b7280; --bg:#f9fafb; --head:#f3f4f6; --accent:#111827;
+  }
+  *{box-sizing:border-box; font-family:'Vazir', sans-serif !important;}
+  body{margin:0;font-family:Vazirmatn,IRANSans,Segoe UI,Roboto,Arial,sans-serif;color:#111827;background:#fff}
+  h1{font-size:18px;margin:16px}
+  .card{margin:12px 16px;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px;background:var(--bg);border-bottom:1px solid var(--border)}
+  .toolbar > *{height:36px}
+  input[type="text"], select{padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:#fff}
+  label.chk{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+  button{border:1px solid var(--border);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+  table{width:100%;border-collapse:separate;border-spacing:0}
+  thead th{background:var(--head);border-bottom:1px solid var(--border);padding:10px 8px;font-weight:700;text-align:center;font-size:13px;white-space:nowrap;user-select:none;position:relative}
+  thead th.sortable{cursor:pointer}
+  thead th.sortable::after{content:"↕";position:absolute;inset-inline-end:8px;color:var(--muted);font-size:12px}
+  thead th[aria-sort="ascending"]::after{content:"↑";color:var(--accent)}
+  thead th[aria-sort="descending"]::after{content:"↓";color:var(--accent)}
+  tbody td{border-bottom:1px solid var(--border);padding:10px 8px;text-align:center;font-size:13px}
+  tbody tr:hover td{background:#fcfcff}
+  .status{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px}
+  .Done{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+  .InProgress{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+  .Blocked{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal{max-width:880px;width:100%;max-height:80vh;overflow:auto;background:#fff;border-radius:12px;border:1px solid var(--border);box-shadow:0 10px 30px rgba(0,0,0,.2)}
+  .modal header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--head);border-bottom:1px solid var(--border)}
+  .modal .content{padding:12px 16px}
+  .kv{display:grid;grid-template-columns:160px 1fr;gap:8px;border-bottom:1px dashed var(--border);padding:8px 0}
+  .kv b{color:#374151}
+  .pill{border:1px dashed var(--border);padding:2px 8px;border-radius:999px;font-size:12px}
+  .muted{color:var(--muted)}
+  .nowrap{white-space:nowrap}
+  .actions{display:flex;gap:6px;justify-content:center}
+  @media (max-width:720px){
+    .kv{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+  <h1>لیست تسک‌ها (بدون اسکرول افقی)</h1>
+
+  <section class="card">
+    <div class="toolbar">
+      <input id="q" type="text" placeholder="جستجو در عنوان یا واگذار شده به…"/>
+      <select id="statusFilter" title="وضعیت">
+        <option value="ALL">همه وضعیت‌ها</option>
+        <option value="Done">Done</option>
+        <option value="InProgress">In Progress</option>
+        <option value="Blocked">Blocked</option>
+      </select>
+      <label class="chk"><input id="onlyDone" type="checkbox"/> فقط DONE</label>
+      <select id="sorter" title="مرتب‌سازی">
+        <option value="none">Sort: پیش‌فرض</option>
+        <option value="id-asc">ID ↑</option>
+        <option value="id-desc">ID ↓</option>
+        <option value="priority-asc">Priority ↑</option>
+        <option value="priority-desc">Priority ↓</option>
+        <option value="due-asc">Due Date ↑</option>
+        <option value="due-desc">Due Date ↓</option>
+      </select>
+      <button id="reset">Reset</button>
+      <span class="muted" id="count" style="margin-inline-start:auto">— مورد</span>
+    </div>
+
+    <div style="overflow:auto">
+      <table id="grid" aria-label="Tasks">
+        <thead>
+          <tr>
+            <th class="sortable" data-sort="id" aria-sort="none">ID</th>
+            <th class="sortable" data-sort="title" aria-sort="none">Title</th>
+            <th class="sortable" data-sort="assignee" aria-sort="none">Assignee</th>
+            <th class="sortable" data-sort="status" aria-sort="none">Status</th>
+            <th class="sortable" data-sort="priority" aria-sort="none">Priority</th>
+            <th class="sortable nowrap" data-sort="due" aria-sort="none">Due Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"><!-- rows --></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Modal -->
+  <div id="backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document">
+      <header>
+        <strong id="modalTitle">Task Details</strong>
+        <button id="closeModal">بستن</button>
+      </header>
+      <div class="content" id="modalContent"><!-- kv list --></div>
+    </div>
+  </div>
+
+<script>
+/* ---------- Demo Data (هر تسک دارای ~30 فیلد) ---------- */
+const tasks = [
+  {
+    id: 101, title: "Implement login flow", assignee: "Ali", status: "InProgress", priority: 2, due: "2025-08-25",
+    project:"Routinet", sprint:"S-42", epic:"Auth Revamp",
+    type:"Feature", storyPoints:8, kpi1:0.8, kpi2:0.6, kpi3:0.7,
+    createdAt:"2025-08-01", updatedAt:"2025-08-16", lastActivity:"2025-08-16 10:22",
+    reviewer:"Maria", reporter:"PM", risk:"Low", severity:"Medium",
+    tags:["auth","frontend"], environment:"Web", component:"UI",
+    description:"Add JWT-based login with refresh token.",
+    phone:"+49 151 2345", email:"ali@demo.com", city:"Berlin", country:"DE",
+    estimateH:24, spentH:12, velocity:30,
+    acceptance:"User can login and stay logged in.",
+    notes:"Waiting for backend confirm."
+  },
+  {
+    id: 102, title: "Fix payment rounding", assignee: "Saeed", status: "Done", priority: 1, due: "2025-08-12",
+    project:"Platform", sprint:"S-41", epic:"Billing",
+    type:"Bug", storyPoints:3, kpi1:0.9, kpi2:0.85, kpi3:0.88,
+    createdAt:"2025-07-28", updatedAt:"2025-08-12", lastActivity:"2025-08-12 17:01",
+    reviewer:"Hannah", reporter:"Finance", risk:"Medium", severity:"High",
+    tags:["billing","math"], environment:"API", component:"Payments",
+    description:"Rounding error when currency is IRR.",
+    phone:"+98 912 000", email:"saeed@demo.com", city:"Tehran", country:"IR",
+    estimateH:10, spentH:8, velocity:28,
+    acceptance:"Amounts match accounting reports.",
+    notes:"Deployed to prod."
+  },
+  {
+    id: 103, title: "Create dashboard widgets", assignee: "Maria", status: "Blocked", priority: 3, due: "2025-09-05",
+    project:"VisionMetrics", sprint:"S-43", epic:"Dashboard",
+    type:"Feature", storyPoints:13, kpi1:0.7, kpi2:0.62, kpi3:0.65,
+    createdAt:"2025-08-05", updatedAt:"2025-08-15", lastActivity:"2025-08-15 09:44",
+    reviewer:"Jonas", reporter:"PM", risk:"High", severity:"Medium",
+    tags:["ux","charts"], environment:"Web", component:"Dashboard",
+    description:"Widgets for KPIs, filters, and drill-down.",
+    phone:"+49 160 555", email:"maria@demo.com", city:"Munich", country:"DE",
+    estimateH:40, spentH:2, velocity:18,
+    acceptance:"KPIs visible and interactive.",
+    notes:"Blocked by API"
+  },
+  {
+    id: 104, title: "Refactor notification service", assignee: "Niloofar", status: "Done", priority: 2, due: "2025-08-10",
+    project:"TaskMan", sprint:"S-41", epic:"Infra",
+    type:"Task", storyPoints:5, kpi1:0.93, kpi2:0.88, kpi3:0.9,
+    createdAt:"2025-07-30", updatedAt:"2025-08-10", lastActivity:"2025-08-10 14:10",
+    reviewer:"Board", reporter:"Ops", risk:"Low", severity:"Low",
+    tags:["infra","queues"], environment:"Backend", component:"Notifications",
+    description:"Replace legacy queue with modern lib.",
+    phone:"+49 151 445", email:"nilo@demo.com", city:"Hamburg", country:"DE",
+    estimateH:16, spentH:16, velocity:32,
+    acceptance:"No message loss; retries.",
+    notes:""
+  }
+];
+
+/* ---------- State ---------- */
+let query = "";
+let statusFilter = "ALL";
+let onlyDone = false;
+let sort = { key: null, dir: null }; // dir: 'asc' | 'desc'
+
+/* ---------- Helpers ---------- */
+const by = (key, dir='asc') => (a,b) => {
+  let va = a[key], vb = b[key];
+  // تاریخ/عدد/رشته
+  const isDate = /^\d{4}-\d{2}-\d{2}/;
+  if (typeof va === 'string' && isDate.test(va)) { va = new Date(va).getTime(); }
+  if (typeof vb === 'string' && isDate.test(vb)) { vb = new Date(vb).getTime(); }
+  if (typeof va === 'string') va = va.toLowerCase();
+  if (typeof vb === 'string') vb = vb.toLowerCase();
+  if (va < vb) return dir==='asc' ? -1 : 1;
+  if (va > vb) return dir==='asc' ? 1 : -1;
+  return 0;
+};
+
+function filtered() {
+  return tasks.filter(t=>{
+    const q = query.trim().toLowerCase();
+    const matchesQ = !q || (t.title.toLowerCase().includes(q) || (t.assignee||"").toLowerCase().includes(q));
+    const matchesStatus = statusFilter==='ALL' ? true : t.status===statusFilter;
+    const matchesOnlyDone = !onlyDone || t.status==='Done';
+    return matchesQ && matchesStatus && matchesOnlyDone;
+  });
+}
+
+function sorted(arr){
+  if(!sort.key || !sort.dir) return arr;
+  return [...arr].sort(by(sort.key, sort.dir));
+}
+
+/* ---------- Render Table ---------- */
+const tbody = document.getElementById("tbody");
+const countEl = document.getElementById("count");
+const headCells = Array.from(document.querySelectorAll("thead th.sortable"));
+
+function render(){
+  // reset aria-sort
+  headCells.forEach(th=>th.setAttribute('aria-sort','none'));
+  if (sort.key) {
+    const th = headCells.find(h=>h.dataset.sort===sort.key);
+    if (th) th.setAttribute('aria-sort', sort.dir==='asc' ? 'ascending' : 'descending');
+  }
+
+  const data = sorted(filtered());
+  countEl.textContent = `${data.length} مورد`;
+  tbody.innerHTML = data.map(t=>`
+    <tr>
+      <td>${t.id}</td>
+      <td style="text-align:right">${t.title}</td>
+      <td>${t.assignee || ""}</td>
+      <td><span class="status ${t.status.replace(' ','')}">${t.status}</span></td>
+      <td>${t.priority}</td>
+      <td class="nowrap">${t.due}</td>
+      <td class="actions">
+        <button onclick='openDetails(${t.id})'>جزئیات</button>
+      </td>
+    </tr>
+  `).join("");
+}
+render();
+
+/* ---------- Sorting interactions ---------- */
+headCells.forEach(th=>{
+  th.addEventListener('click', ()=>{
+    const key = th.dataset.sort;
+    if (sort.key !== key) { sort = { key, dir: 'asc' }; }
+    else { sort.dir = (sort.dir==='asc' ? 'desc' : 'asc'); }
+    render();
+  });
+});
+
+document.getElementById('sorter').addEventListener('change', e=>{
+  const v = e.target.value;
+  if (v==='none'){ sort={key:null,dir:null}; render(); return; }
+  const [key, dir] = v.split('-');
+  sort = { key: key, dir: dir };
+  render();
+});
+
+/* ---------- Filters ---------- */
+document.getElementById('q').addEventListener('input', e=>{ query = e.target.value; render(); });
+document.getElementById('statusFilter').addEventListener('change', e=>{ statusFilter = e.target.value; render(); });
+document.getElementById('onlyDone').addEventListener('change', e=>{ onlyDone = e.target.checked; render(); });
+document.getElementById('reset').addEventListener('click', ()=>{
+  query=""; statusFilter="ALL"; onlyDone=false; sort={key:null,dir:null};
+  document.getElementById('q').value="";
+  document.getElementById('statusFilter').value="ALL";
+  document.getElementById('onlyDone').checked=false;
+  document.getElementById('sorter').value="none";
+  render();
+});
+
+/* ---------- Modal (Details with all fields) ---------- */
+const backdrop = document.getElementById('backdrop');
+const modalTitle = document.getElementById('modalTitle');
+const modalContent = document.getElementById('modalContent');
+
+function openDetails(id){
+  const t = tasks.find(x=>x.id===id);
+  if(!t) return;
+  modalTitle.textContent = `Task #${t.id} – ${t.title}`;
+  const kv = (k,v)=> `<div class="kv"><b>${k}</b><div>${v ?? ""}</div></div>`;
+  modalContent.innerHTML = `
+    ${kv("Title", t.title)}
+    ${kv("Assignee", t.assignee)}
+    ${kv("Status", `<span class="status ${t.status.replace(' ','')}">${t.status}</span>`)}
+    ${kv("Priority", t.priority)}
+    ${kv("Due Date", t.due)}
+    ${kv("Project", t.project)}
+    ${kv("Sprint", t.sprint)}
+    ${kv("Epic", t.epic)}
+    ${kv("Type", t.type)}
+    ${kv("Story Points", t.storyPoints)}
+    ${kv("KPIs", `K1: ${t.kpi1} &nbsp;|&nbsp; K2: ${t.kpi2} &nbsp;|&nbsp; K3: ${t.kpi3}`)}
+    ${kv("Created At", t.createdAt)}
+    ${kv("Updated At", t.updatedAt)}
+    ${kv("Last Activity", t.lastActivity)}
+    ${kv("Reviewer", t.reviewer)}
+    ${kv("Reporter", t.reporter)}
+    ${kv("Risk", t.risk)}
+    ${kv("Severity", t.severity)}
+    ${kv("Tags", (t.tags||[]).map(x=>`<span class="pill">${x}</span>`).join(" "))}
+    ${kv("Environment", t.environment)}
+    ${kv("Component", t.component)}
+    ${kv("Description", `<span class="muted">${t.description}</span>`)}
+    ${kv("Phone", t.phone)}
+    ${kv("Email", t.email)}
+    ${kv("City/Country", `${t.city} / ${t.country}`)}
+    ${kv("Estimate (h)", t.estimateH)}
+    ${kv("Spent (h)", t.spentH)}
+    ${kv("Velocity", t.velocity)}
+    ${kv("Acceptance", `<span class="muted">${t.acceptance}</span>`)}
+    ${kv("Notes", `<span class="muted">${t.notes||"—"}</span>`)}
+  `;
+  backdrop.style.display='flex';
+  backdrop.setAttribute('aria-hidden','false');
+}
+document.getElementById('closeModal').addEventListener('click', closeModal);
+backdrop.addEventListener('click', e=>{ if(e.target===backdrop) closeModal(); });
+function closeModal(){
+  backdrop.style.display='none';
+  backdrop.setAttribute('aria-hidden','true');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1692 @@
+<html data-theme="light"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enterprise Tasks – Compare Suite (RTL • Lazy • Info • Baseline • Pin • Dark)</title>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazir-font@v30.1.0/dist/font-face.min.css');
+
+  :root{
+    /* Light */
+    --bg:#f6f7fb; --card:#fff; --text:#0f172a; --muted:#6b7280;
+    --border:#e5e7eb; --head:#f3f4f6; --head1:#fafafa; --head2:#f4f6fb;
+    --accent:#4f46e5; --ring:#c7d2fe; --accent-weak:#eef2ff;
+    --same:#fafafa; --diff:#fff7ed; --shadow:0 10px 28px rgba(0,0,0,.08);
+    --scroll:#cfd4e4; --scroll-hover:#b9c0d8; --toast:#111827;
+
+    --heat-low:#ecfdf5; --heat-mid:#fef9c3; --heat-high:#fee2e2;
+    --skeleton:#f2f3f7;
+  }
+  [data-theme="dark"]{
+    --bg:#0b1020; --card:#0f1428; --text:#e5e7eb; --muted:#94a3b8;
+    --border:#1f2a44; --head:#121936; --head1:#111836; --head2:#10162f;
+    --accent:#7c90ff; --ring:#334155; --accent-weak:#1f2858;
+    --same:#0f1633; --diff:#1a223f; --shadow:0 16px 38px rgba(0,0,0,.55);
+    --scroll:#263252; --scroll-hover:#2f3c64; --toast:#0b1020;
+
+    --heat-low:#0f2a24; --heat-mid:#2f2a0f; --heat-high:#2a0f12;
+    --skeleton:#121a34;
+  }
+
+  *{box-sizing:border-box; font-family:'Vazir', sans-serif !important;}
+  html,body{height:100%}
+  body{margin:0;color:var(--text);background:linear-gradient(180deg,#ffffff 0%, var(--bg) 60%, var(--bg) 100%)}
+
+  h1{font-size:20px;margin:18px 16px;font-weight:800;letter-spacing:.2px}
+  .card{margin:12px 16px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--card);box-shadow:var(--shadow);animation:fadeIn .25s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+  /* Toolbar */
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px;background:linear-gradient(180deg,#fafafa,var(--head));border-bottom:1px solid var(--border)}
+  [data-theme="dark"] .toolbar{background:linear-gradient(180deg,var(--head1),var(--head2))}
+  .toolbar > *{height:38px}
+  .input{padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);outline:none;transition:.2s}
+  .input::placeholder{color:var(--muted)}
+  .input:focus{border-color:var(--accent); box-shadow:0 0 0 4px var(--ring)}
+  .select{padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);outline:none}
+  .btn{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;padding:8px 14px;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:8px}
+  .btn:hover{transform:translateY(-1px); box-shadow:0 6px 16px rgba(0,0,0,.08)}
+  .btn:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
+  .btn-primary{border-color:transparent;background:linear-gradient(135deg,#6366f1,var(--accent));color:#fff}
+  .btn-primary:hover{filter:brightness(1.05)}
+  .muted{color:var(--muted)}
+  .fsep{height:26px;width:1px;background:var(--border)}
+  .switch{display:inline-flex;align-items:center;gap:8px}
+  .switch input{appearance:none;width:42px;height:24px;border-radius:999px;background:#c7c7d6;position:relative;outline:none;cursor:pointer;transition:.2s;border:1px solid var(--border)}
+  .switch input:checked{background:#7c90ff}
+  .switch input::after{content:"";position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+  .switch input:checked::after{right:20px}
+
+  /* Info Panel */
+  .info{padding:14px 16px;background:var(--card);border-top:1px solid var(--border)}
+  .info h3{margin:0 0 8px 0;font-size:14px}
+  .info ul{margin:0;padding-inline-start:18px}
+  .info li{margin:4px 0;color:var(--muted)}
+  .info .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; margin-top:8px}
+  .info .k{font-weight:700}
+  .info .v{color:var(--muted)}
+
+  /* Table */
+  .list-wrap{overflow:auto; max-height:65vh;}
+  table{width:100%;border-collapse:separate;border-spacing:0;table-layout:auto}
+  thead th{background:var(--head);border-bottom:1px solid var(--border);padding:10px 10px;font-weight:800;text-align:center;font-size:13px;white-space:nowrap;position:sticky;top:0;z-index:1;color:var(--text)}
+  tbody td{border-bottom:1px solid var(--border);padding:10px 10px;text-align:center;font-size:13px;background:var(--card);color:var(--text)}
+  tbody tr:hover td{background:rgba(127,148,255,.06)}
+  .nowrap{white-space:nowrap}
+  .status{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;border:1px solid var(--border)}
+  .Done{background:#10b98122;color:#34d399;border-color:#10b98144}
+  .InProgress{background:#6366f122;color:#a5b4ff;border-color:#6366f144}
+  .Blocked{background:#ef444422;color:#fda4af;border-color:#ef444444}
+  .Draft{background:#9ca3af22;color:#cbd5e1;border-color:#9ca3af44}
+  .actions{display:flex;gap:6px;justify-content:center}
+
+  /* Sticky first two columns in list */
+  .sticky-1{position:sticky; right:0; background:var(--card); z-index:2; box-shadow:-1px 0 0 var(--border) inset}
+  .sticky-2{position:sticky; right:64px; background:var(--card); z-index:2; box-shadow:-1px 0 0 var(--border) inset}
+
+  /* Skeleton rows */
+  .skeleton{background:linear-gradient(90deg, var(--skeleton) 25%, rgba(0,0,0,0) 37%, var(--skeleton) 63%); background-size: 400% 100%; animation: sk 1.2s ease-in-out infinite}
+  @keyframes sk{0%{background-position:100% 0}100%{background-position:-100% 0}}
+
+  /* Backdrop + Modal */
+  .backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter: blur(2px);display:none;align-items:center;justify-content:center;padding:24px;z-index:60}
+  .modal{max-width:98vw;width:100%;max-height:94vh;overflow:hidden;background:var(--card);border-radius:16px;border:1px solid var(--border);box-shadow:0 24px 64px rgba(0,0,0,.25);display:flex;flex-direction:column;animation:pop .18s ease}
+  @keyframes pop{from{transform:translateY(6px);opacity:.8}to{transform:translateY(0);opacity:1}}
+  .modal header{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;background:linear-gradient(180deg,var(--head1),var(--head2));border-bottom:1px solid var(--border)}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .modal .content{padding:10px 12px;overflow:auto;background:linear-gradient(180deg,transparent,transparent)}
+
+  /* Matrix inside modal */
+  .matrix-wrap{overflow:auto;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+  .matrix{border-collapse:separate;border-spacing:0;min-width:1000px; table-layout: auto}
+  .matrix thead th,.matrix tbody td{border-bottom:1px solid var(--border);padding:8px 10px;vertical-align:top;background:var(--card);color:var(--text)}
+  .matrix thead th{background:linear-gradient(180deg,var(--head1),var(--head2))}
+  .rowlabel{position:sticky;right:0;background:var(--card);z-index:3;white-space:nowrap;border-left:1px solid var(--border);font-weight:800}
+  .pcol{position:sticky;background:var(--card);z-index:2; box-shadow: -1px 0 0 var(--border) inset}
+  .pcol-head{z-index:4}
+  .head-actions{display:flex;gap:6px;justify-content:center}
+  .pin{border:1px dashed var(--border);border-radius:8px;padding:4px 8px;font-size:12px;background:var(--card);cursor:pointer}
+  .pin.active{background:var(--accent-weak);border-color:var(--accent)}
+  .badge{display:inline-flex;gap:6px;align-items:center;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--card);font-size:12px}
+
+  .same td:not(.rowlabel){background:var(--same)}
+  .diff td:not(.rowlabel){background:var(--diff)}
+  .delta-plus{background:#10b98122;border:1px solid #10b98144;border-radius:999px;padding:0 6px}
+  .delta-minus{background:#ef444422;border:1px solid #ef444444;border-radius:999px;padding:0 6px}
+  .outlier{outline:2px dashed #ef4444a6; border-radius:6px}
+  .rulehit{box-shadow:0 0 0 2px #7c90ff inset; border-radius:6px}
+
+  /* Compact / Wrap / Zoom (modal) */
+  .compact .matrix thead th, .compact .matrix tbody td{padding:6px 6px; font-size:12px}
+  .nowrap-off .matrix td, .nowrap-off .matrix th{white-space:normal}
+
+  /* Scrollbars */
+  *::-webkit-scrollbar{height:10px;width:10px}
+  *::-webkit-scrollbar-track{background:transparent}
+  *::-webkit-scrollbar-thumb{background:var(--scroll);border:2px solid transparent;border-radius:999px;background-clip:content-box}
+  *::-webkit-scrollbar-thumb:hover{background:var(--scroll-hover);border:2px solid transparent;border-radius:999px;background-clip:content-box}
+  .matrix-wrap, .modal .content, .list-wrap{scrollbar-width:thin; scrollbar-color:var(--scroll) transparent;}
+
+  /* Toast */
+  #toast {visibility:hidden; min-width: 260px; background-color: var(--toast); color: #fff;
+    border-radius: 12px; padding: 12px 16px; position: fixed; z-index: 9999; left: 50%; bottom: 24px;
+    transform: translateX(-50%); font-size: 14px; opacity:0; box-shadow:var(--shadow);
+    transition: opacity .35s ease, bottom .35s ease; display:flex; gap:10px; align-items:center}
+  #toast.show {visibility: visible; opacity: 1; bottom: 44px;}
+
+  /* Load meter */
+  .meter{min-width:120px;height:10px;border-radius:999px;background:var(--head);border:1px solid var(--border);overflow:hidden}
+  .meter > span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#7c90ff);width:0%}
+</style>
+</head>
+<body>
+  <h1>لیست تسک‌ها + مقایسهٔ سازمانی (Enterprise)</h1>
+
+  <section class="card">
+    <div class="toolbar">
+      <input id="q" class="input" type="text" placeholder="جستجو در عنوان/مسئول…">
+      <select id="statusFilter" class="select" title="وضعیت">
+        <option value="ALL">همه وضعیت‌ها</option>
+        <option value="Draft">Draft</option>
+        <option value="ToDo">ToDo</option>
+        <option value="InProgress">In Progress</option>
+        <option value="Blocked">Blocked</option>
+        <option value="Review">Review</option>
+        <option value="Done">Done</option>
+      </select>
+      <button id="selectAll" class="btn">انتخاب همه</button>
+      <button id="clearSel" class="btn">حذف انتخاب</button>
+
+      <span class="fsep"></span>
+      <button id="compareBtn" class="btn btn-primary" disabled="">Compare (0)</button>
+
+      <span class="fsep"></span>
+      <button id="infoBtn" class="btn">ℹ️ Info</button>
+      <label class="switch muted" title="Dark Mode">
+        Dark
+        <input id="themeToggleMain" type="checkbox" aria-label="Dark mode">
+      </label>
+
+      <span class="muted" id="count" style="margin-inline-start:auto">184 مورد</span>
+    </div>
+
+    <div id="infoPanel" class="info" style="display:none">
+      <h3>امکانات و راهنما</h3>
+      <div class="grid">
+        <div><span class="k">مقایسه:</span> <span class="v">Matrix / Delta / Stacked + Baseline صحیح و قابل پین</span></div>
+        <div><span class="k">کاهش اسکرول:</span> <span class="v">Compact، Wrap، Auto‑Fit، Zoom، Hide Same</span></div>
+        <div><span class="k">پین ستون:</span> <span class="v">پین Baseline یا هر ستون برای قفل در سمت راست</span></div>
+        <div><span class="k">لودینگ اسکرولی:</span> <span class="v">لیست ۱۰تایی؛ داخل مودال ردیف‌های فیلد ۱۰تایی با Skeleton</span></div>
+        <div><span class="k">Heatmap / Outliers:</span> <span class="v">برای مقادیر عددی جهت کشف اختلاف‌ها</span></div>
+        <div><span class="k">Export:</span> <span class="v">خروجی CSV/JSON بر اساس نمای فعلی</span></div>
+      </div>
+      <ul style="margin-top:10px">
+        <li>برای **Quick Compare** روی هر ردیف کلیک کنید؛ برای مقایسهٔ چندتایی، ردیف‌ها را انتخاب و Compare را بزنید.</li>
+        <li>در صورت نیاز به حذف اسکرول: <b>حالت No‑Scroll</b> را در مودال فعال کنید تا فشرده‌سازی و جمع‌کردن محتوا انجام شود.</li>
+        <li>ایده‌های Enterprise-grade بعدی: Rule Engine برای هایلایت، Viewهای قابل ذخیره، Pivot/Group by، Summary هوشمند.</li>
+      </ul>
+    </div>
+
+    <div class="list-wrap" id="listWrap">
+      <table id="grid" aria-label="Tasks">
+        <thead>
+          <tr>
+            <th class="sticky-1" style="width:64px">انتخاب</th>
+            <th class="sticky-2" style="width:120px">ID</th>
+            <th>Title</th>
+            <th>Assignee</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th class="nowrap">Due Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(101, this.checked)"></td>
+      <td class="sticky-2">101</td>
+      <td style="text-align:right">Implement login flow</td>
+      <td>Ali</td>
+      <td><span class="status InProgress">InProgress</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-08-25</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(101)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(102, this.checked)"></td>
+      <td class="sticky-2">102</td>
+      <td style="text-align:right">Fix payment rounding</td>
+      <td>Saeed</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P1</td>
+      <td class="nowrap">2025-08-12</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(102)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(103, this.checked)"></td>
+      <td class="sticky-2">103</td>
+      <td style="text-align:right">Create dashboard widgets</td>
+      <td>Maria</td>
+      <td><span class="status Blocked">Blocked</span></td>
+      <td>P3</td>
+      <td class="nowrap">2025-09-05</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(103)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(104, this.checked)"></td>
+      <td class="sticky-2">104</td>
+      <td style="text-align:right">Refactor notification service</td>
+      <td>Niloofar</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-08-10</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(104)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(200, this.checked)"></td>
+      <td class="sticky-2">200</td>
+      <td style="text-align:right">Payment webhook</td>
+      <td>Leila</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-08-10</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(200)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(201, this.checked)"></td>
+      <td class="sticky-2">201</td>
+      <td style="text-align:right">Optimize query</td>
+      <td>Elham</td>
+      <td><span class="status Review">Review</span></td>
+      <td>P1</td>
+      <td class="nowrap">2025-08-25</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(201)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(202, this.checked)"></td>
+      <td class="sticky-2">202</td>
+      <td style="text-align:right">Error budget</td>
+      <td>Maryam</td>
+      <td><span class="status InProgress">InProgress</span></td>
+      <td>P4</td>
+      <td class="nowrap">2025-08-10</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(202)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(203, this.checked)"></td>
+      <td class="sticky-2">203</td>
+      <td style="text-align:right">Add metrics</td>
+      <td>Leila</td>
+      <td><span class="status InProgress">InProgress</span></td>
+      <td>P3</td>
+      <td class="nowrap">2025-07-09</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(203)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(204, this.checked)"></td>
+      <td class="sticky-2">204</td>
+      <td style="text-align:right">Payment webhook</td>
+      <td>Elham</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P1</td>
+      <td class="nowrap">2025-08-01</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(204)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(205, this.checked)"></td>
+      <td class="sticky-2">205</td>
+      <td style="text-align:right">Error budget</td>
+      <td>Reza</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-07-31</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(205)">Quick Compare</button></td>
+    </tr>
+  
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(206, this.checked)"></td>
+      <td class="sticky-2">206</td>
+      <td style="text-align:right">ETL step</td>
+      <td>Ali</td>
+      <td><span class="status Review">Review</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-07-26</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(206)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(207, this.checked)"></td>
+      <td class="sticky-2">207</td>
+      <td style="text-align:right">Implement cache</td>
+      <td>Hannah</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P1</td>
+      <td class="nowrap">2025-07-25</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(207)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(208, this.checked)"></td>
+      <td class="sticky-2">208</td>
+      <td style="text-align:right">Data pipeline</td>
+      <td>Niloofar</td>
+      <td><span class="status ToDo">ToDo</span></td>
+      <td>P3</td>
+      <td class="nowrap">2025-08-17</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(208)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(209, this.checked)"></td>
+      <td class="sticky-2">209</td>
+      <td style="text-align:right">Kubernetes upgrade</td>
+      <td>Parsa</td>
+      <td><span class="status Draft">Draft</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-08-01</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(209)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(210, this.checked)"></td>
+      <td class="sticky-2">210</td>
+      <td style="text-align:right">Add metrics</td>
+      <td>Omid</td>
+      <td><span class="status Blocked">Blocked</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-07-13</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(210)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(211, this.checked)"></td>
+      <td class="sticky-2">211</td>
+      <td style="text-align:right">Implement cache</td>
+      <td>Parsa</td>
+      <td><span class="status Review">Review</span></td>
+      <td>P4</td>
+      <td class="nowrap">2025-08-19</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(211)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(212, this.checked)"></td>
+      <td class="sticky-2">212</td>
+      <td style="text-align:right">Add metrics</td>
+      <td>Reza</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P4</td>
+      <td class="nowrap">2025-07-06</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(212)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(213, this.checked)"></td>
+      <td class="sticky-2">213</td>
+      <td style="text-align:right">Accessibility audit</td>
+      <td>Maria</td>
+      <td><span class="status Review">Review</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-08-18</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(213)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(214, this.checked)"></td>
+      <td class="sticky-2">214</td>
+      <td style="text-align:right">Refine UX</td>
+      <td>Niloofar</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P4</td>
+      <td class="nowrap">2025-07-13</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(214)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(215, this.checked)"></td>
+      <td class="sticky-2">215</td>
+      <td style="text-align:right">Add metrics</td>
+      <td>Saeed</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P1</td>
+      <td class="nowrap">2025-09-03</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(215)">Quick Compare</button></td>
+    </tr>
+  
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(216, this.checked)"></td>
+      <td class="sticky-2">216</td>
+      <td style="text-align:right">Payment webhook</td>
+      <td>Leila</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-07-30</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(216)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(217, this.checked)"></td>
+      <td class="sticky-2">217</td>
+      <td style="text-align:right">Model retrain</td>
+      <td>Maryam</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P3</td>
+      <td class="nowrap">2025-08-04</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(217)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(218, this.checked)"></td>
+      <td class="sticky-2">218</td>
+      <td style="text-align:right">Payment webhook</td>
+      <td>Saeed</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P1</td>
+      <td class="nowrap">2025-08-05</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(218)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(219, this.checked)"></td>
+      <td class="sticky-2">219</td>
+      <td style="text-align:right">ETL step</td>
+      <td>Amir</td>
+      <td><span class="status Blocked">Blocked</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-07-07</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(219)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(220, this.checked)"></td>
+      <td class="sticky-2">220</td>
+      <td style="text-align:right">Search relevance</td>
+      <td>Hannah</td>
+      <td><span class="status Draft">Draft</span></td>
+      <td>P3</td>
+      <td class="nowrap">2025-07-11</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(220)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(221, this.checked)"></td>
+      <td class="sticky-2">221</td>
+      <td style="text-align:right">Queue tuning</td>
+      <td>Sara</td>
+      <td><span class="status ToDo">ToDo</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-07-22</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(221)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(222, this.checked)"></td>
+      <td class="sticky-2">222</td>
+      <td style="text-align:right">Logging schema</td>
+      <td>Hannah</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-07-10</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(222)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(223, this.checked)"></td>
+      <td class="sticky-2">223</td>
+      <td style="text-align:right">Kubernetes upgrade</td>
+      <td>Jonas</td>
+      <td><span class="status Draft">Draft</span></td>
+      <td>P3</td>
+      <td class="nowrap">2025-07-14</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(223)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(224, this.checked)"></td>
+      <td class="sticky-2">224</td>
+      <td style="text-align:right">i18n pass</td>
+      <td>Maria</td>
+      <td><span class="status Review">Review</span></td>
+      <td>P4</td>
+      <td class="nowrap">2025-07-11</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(224)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(225, this.checked)"></td>
+      <td class="sticky-2">225</td>
+      <td style="text-align:right">Refine UX</td>
+      <td>Maryam</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-07-07</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(225)">Quick Compare</button></td>
+    </tr>
+  
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(226, this.checked)"></td>
+      <td class="sticky-2">226</td>
+      <td style="text-align:right">Feature gating</td>
+      <td>Ali</td>
+      <td><span class="status Review">Review</span></td>
+      <td>P4</td>
+      <td class="nowrap">2025-09-03</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(226)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(227, this.checked)"></td>
+      <td class="sticky-2">227</td>
+      <td style="text-align:right">Refine UX</td>
+      <td>Amir</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-08-04</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(227)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(228, this.checked)"></td>
+      <td class="sticky-2">228</td>
+      <td style="text-align:right">API rate limit</td>
+      <td>Reza</td>
+      <td><span class="status ToDo">ToDo</span></td>
+      <td>P1</td>
+      <td class="nowrap">2025-08-12</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(228)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(229, this.checked)"></td>
+      <td class="sticky-2">229</td>
+      <td style="text-align:right">API rate limit</td>
+      <td>Hannah</td>
+      <td><span class="status InProgress">InProgress</span></td>
+      <td>P1</td>
+      <td class="nowrap">2025-07-05</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(229)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(230, this.checked)"></td>
+      <td class="sticky-2">230</td>
+      <td style="text-align:right">Logging schema</td>
+      <td>Ali</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P1</td>
+      <td class="nowrap">2025-08-04</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(230)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(231, this.checked)"></td>
+      <td class="sticky-2">231</td>
+      <td style="text-align:right">ETL step</td>
+      <td>Ali</td>
+      <td><span class="status Review">Review</span></td>
+      <td>P4</td>
+      <td class="nowrap">2025-07-11</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(231)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(232, this.checked)"></td>
+      <td class="sticky-2">232</td>
+      <td style="text-align:right">Kubernetes upgrade</td>
+      <td>Leila</td>
+      <td><span class="status InProgress">InProgress</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-07-16</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(232)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(233, this.checked)"></td>
+      <td class="sticky-2">233</td>
+      <td style="text-align:right">Logging schema</td>
+      <td>Niloofar</td>
+      <td><span class="status InProgress">InProgress</span></td>
+      <td>P4</td>
+      <td class="nowrap">2025-07-27</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(233)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(234, this.checked)"></td>
+      <td class="sticky-2">234</td>
+      <td style="text-align:right">Accessibility audit</td>
+      <td>Amir</td>
+      <td><span class="status InProgress">InProgress</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-08-22</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(234)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(235, this.checked)"></td>
+      <td class="sticky-2">235</td>
+      <td style="text-align:right">Queue tuning</td>
+      <td>Omid</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-08-10</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(235)">Quick Compare</button></td>
+    </tr>
+  
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(236, this.checked)"></td>
+      <td class="sticky-2">236</td>
+      <td style="text-align:right">Optimize query</td>
+      <td>Niloofar</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-08-08</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(236)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(237, this.checked)"></td>
+      <td class="sticky-2">237</td>
+      <td style="text-align:right">Feature gating</td>
+      <td>Reza</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-07-08</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(237)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(238, this.checked)"></td>
+      <td class="sticky-2">238</td>
+      <td style="text-align:right">Refine UX</td>
+      <td>Elham</td>
+      <td><span class="status InProgress">InProgress</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-08-12</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(238)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(239, this.checked)"></td>
+      <td class="sticky-2">239</td>
+      <td style="text-align:right">Audit trail</td>
+      <td>Leila</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P3</td>
+      <td class="nowrap">2025-08-10</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(239)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(240, this.checked)"></td>
+      <td class="sticky-2">240</td>
+      <td style="text-align:right">Batch job</td>
+      <td>Reza</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P3</td>
+      <td class="nowrap">2025-07-05</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(240)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(241, this.checked)"></td>
+      <td class="sticky-2">241</td>
+      <td style="text-align:right">API rate limit</td>
+      <td>Elham</td>
+      <td><span class="status Blocked">Blocked</span></td>
+      <td>P1</td>
+      <td class="nowrap">2025-08-24</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(241)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(242, this.checked)"></td>
+      <td class="sticky-2">242</td>
+      <td style="text-align:right">Error budget</td>
+      <td>Parsa</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-07-21</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(242)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(243, this.checked)"></td>
+      <td class="sticky-2">243</td>
+      <td style="text-align:right">Session store</td>
+      <td>Parsa</td>
+      <td><span class="status Review">Review</span></td>
+      <td>P2</td>
+      <td class="nowrap">2025-08-04</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(243)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(244, this.checked)"></td>
+      <td class="sticky-2">244</td>
+      <td style="text-align:right">CI/CD hardening</td>
+      <td>Leila</td>
+      <td><span class="status Done">Done</span></td>
+      <td>P1</td>
+      <td class="nowrap">2025-09-02</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(244)">Quick Compare</button></td>
+    </tr>
+  
+    <tr>
+      <td class="sticky-1"><input type="checkbox" onchange="toggleSelect(245, this.checked)"></td>
+      <td class="sticky-2">245</td>
+      <td style="text-align:right">Feature gating</td>
+      <td>Farhad</td>
+      <td><span class="status Review">Review</span></td>
+      <td>P4</td>
+      <td class="nowrap">2025-07-31</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(245)">Quick Compare</button></td>
+    </tr>
+  </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Compare Modal -->
+  <div id="cmpBackdrop" class="backdrop" role="dialog" aria-modal="true" aria-hidden="false" style="display: flex;">
+    <div class="modal" role="document" id="modalRoot">
+      <header>
+        <div class="controls" style="gap:12px">
+          <span class="badge" id="baselineBadge">Baseline: #102 — Fix payment rounding</span>
+          <select id="baseline" class="select" style="height:30px"><option value="102">#102 – Fix payment rounding</option><option value="103">#103 – Create dashboard widgets</option></select>
+
+          <select id="viewMode" class="select" title="View">
+            <option value="matrix">Matrix</option>
+            <option value="stacked">Stacked</option>
+            <option value="delta">Delta</option>
+          </select>
+
+          <label class="btn" title="Pin Baseline" id="pinBaselineBtn">📌 Pin Baseline</label>
+          <label class="btn" title="Unpin All" id="unpinAllBtn">Unpin All</label>
+
+          <label class="btn"><input type="checkbox" id="onlyDiff" style="margin:0 0 0 8px"> فقط اختلاف‌ها</label>
+          <label class="btn"><input type="checkbox" id="sortVariance" style="margin:0 0 0 8px"> Sort by variance</label>
+          <label class="btn"><input type="checkbox" id="heatmap" style="margin:0 0 0 8px"> Heatmap</label>
+          <label class="btn"><input type="checkbox" id="markOutliers" style="margin:0 0 0 8px"> Outliers</label>
+          <label class="btn"><input type="checkbox" id="noScroll" style="margin:0 0 0 8px"> No‑Scroll</label>
+
+          <label class="btn"><input type="checkbox" id="compact" style="margin:0 0 0 8px"> Compact</label>
+          <label class="btn"><input type="checkbox" id="wrap" style="margin:0 0 0 8px"> Wrap</label>
+          <label class="btn"><input type="checkbox" id="autofit" style="margin:0 0 0 8px"> Auto-Fit</label>
+
+          <label class="badge">Zoom
+            <input id="zoom" type="range" min="85" max="120" value="100" style="width:120px;vertical-align:middle">
+          </label>
+
+          <label class="badge">Top-N
+            <input id="topN" class="input" type="number" min="1" step="1" style="width:80px;height:28px" placeholder="همه">
+          </label>
+
+          <select id="groupFilter" class="select" title="گروه فیلد"><option value="ALL">همه گروه‌ها</option><option value="Identity">Identity</option><option value="People">People</option><option value="Status">Status</option><option value="Time">Time</option><option value="Effort">Effort</option><option value="Budget">Budget</option><option value="KPI">KPI</option><option value="Quality">Quality</option><option value="System">System</option><option value="Meta">Meta</option><option value="Security">Security</option></select>
+          <input id="fieldSearch" class="input" type="text" placeholder="جستجو در نام فیلد…" style="width:160px">
+
+          <span class="fsep"></span>
+          <button id="exportCsv" class="btn">Export CSV</button>
+          <button id="exportJson" class="btn">Export JSON</button>
+        </div>
+
+        <div class="controls">
+          <div class="meter" aria-label="Load progress"><span id="meterBar" style="width: 25%;"></span></div>
+          <span class="muted" id="meterText" style="min-width:70px;text-align:center">25%</span>
+          <label class="switch muted">
+            Dark
+            <input id="themeToggle" type="checkbox" aria-label="Dark mode">
+          </label>
+          <button id="closeCmp" class="btn" title="بستن">✕</button>
+        </div>
+      </header>
+
+      <div class="content" id="modalContent" style="zoom: 1;">
+        <!-- Progressive view host -->
+        <div id="cmpHost">
+    <div class="matrix-wrap" id="matrixWrap">
+      <table class="matrix" id="matrixTbl" style="table-layout: auto;">
+        <thead><tr>
+      <th class="rowlabel pcol" style="right: 0px;">Field</th>
+      <th>
+         <div class="head-actions">
+           <button class="pin" data-pin-id="102" title="Pin/Unpin" onclick="togglePin(102)">📌</button>
+         </div>
+         <span class="badge">Baseline — #102</span>
+         <div class="muted" style="font-weight:400">Fix payment rounding</div>
+       </th><th>
+         <div class="head-actions">
+           <button class="pin" data-pin-id="103" title="Pin/Unpin" onclick="togglePin(103)">📌</button>
+         </div>
+         <span>#103</span>
+         <div class="muted" style="font-weight:400">Create dashboard widgets</div>
+       </th>
+    </tr></thead>
+        <tbody id="matrixBody"><tr class="diff"><td class="rowlabel pcol" style="right: 0px;">Org</td><td class="" style="">Platform</td><td class="" style="">Vision</td></tr><tr class="diff"><td class="rowlabel pcol" style="right: 0px;">Business Unit</td><td class="" style="">Core</td><td class="" style="">Analytics</td></tr><tr class="diff"><td class="rowlabel pcol" style="right: 0px;">Team</td><td class="" style="">API</td><td class="" style="">Web</td></tr><tr class="diff"><td class="rowlabel pcol" style="right: 0px;">Project</td><td class="" style="">Platform</td><td class="" style="">VisionMetrics</td></tr><tr class="diff"><td class="rowlabel pcol" style="right: 0px;">Epic</td><td class="" style="">Billing</td><td class="" style="">Dashboard</td></tr><tr class="diff"><td class="rowlabel pcol" style="right: 0px;">Feature ID</td><td class="" style="">BILL-3</td><td class="" style="">DASH-1</td></tr><tr class="same"><td class="rowlabel pcol" style="right: 0px;">Parent ID</td><td class="" style="">—</td><td class="" style="">—</td></tr><tr class="same"><td class="rowlabel pcol" style="right: 0px;">Linked Items</td><td class="" style="">—</td><td class="" style="">—</td></tr><tr class="diff"><td class="rowlabel pcol" style="right: 0px;">Component</td><td class="" style="">Payments</td><td class="" style="">Dashboard</td></tr><tr class="diff"><td class="rowlabel pcol" style="right: 0px;">Module</td><td class="" style="">Math</td><td class="" style="">Widgets</td></tr><tr>
+    <td class="rowlabel pcol" style="right: 0px;"><div class="skeleton" style="height:14px;width:80px;border-radius:6px"></div></td>
+    <td><div class="skeleton" style="height:14px;width:100%;border-radius:6px"></div></td><td><div class="skeleton" style="height:14px;width:100%;border-radius:6px"></div></td>
+  </tr><tr class="diff"><td class="rowlabel">Area Path</td><td class="" style="">Products/Platform/Billing</td><td class="" style="">Products/VM/Dashboard</td></tr><tr class="diff"><td class="rowlabel">Iteration Path</td><td class="" style="">2025/S41</td><td class="" style="">2025/S43</td></tr><tr class="diff"><td class="rowlabel">Release</td><td class="" style="">2025.8</td><td class="" style="">2025.9</td></tr><tr class="diff"><td class="rowlabel">Version</td><td class="" style="">1.1.3</td><td class="" style="">0.9.0</td></tr><tr class="diff"><td class="rowlabel">ID</td><td class="" style="">102</td><td class="" style="">103</td></tr><tr class="diff"><td class="rowlabel">Title</td><td class="" style="">Fix payment rounding</td><td class="" style="">Create dashboard widgets</td></tr><tr class="diff"><td class="rowlabel">Type</td><td class="" style="">Bug</td><td class="" style="">Feature</td></tr><tr class="diff"><td class="rowlabel">Assignee</td><td class="" style="">Saeed</td><td class="" style="">Maria</td></tr><tr class="diff"><td class="rowlabel">Reviewer</td><td class="" style="">Hannah</td><td class="" style="">Jonas</td></tr><tr class="diff"><td class="rowlabel">Reporter</td><td class="" style="">Finance</td><td class="" style="">PM</td></tr><tr>
+    <td class="rowlabel"><div class="skeleton" style="height:14px;width:80px;border-radius:6px"></div></td>
+    <td><div class="skeleton" style="height:14px;width:100%;border-radius:6px"></div></td><td><div class="skeleton" style="height:14px;width:100%;border-radius:6px"></div></td>
+  </tr></tbody>
+      </table>
+    <div style="height: 1px;"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* -------------------- Registry -------------------- */
+const REG = {
+  org:{t:"Org",type:"text",group:"Identity"}, businessUnit:{t:"Business Unit",type:"text",group:"Identity"},
+  team:{t:"Team",type:"text",group:"Identity"}, project:{t:"Project",type:"text",group:"Identity"},
+  epic:{t:"Epic",type:"text",group:"Identity"}, featureId:{t:"Feature ID",type:"text",group:"Identity"},
+  parentId:{t:"Parent ID",type:"text",group:"Identity"}, linkedItems:{t:"Linked Items",type:"list",group:"Identity"},
+  component:{t:"Component",type:"text",group:"Identity"}, module:{t:"Module",type:"text",group:"Identity"},
+  areaPath:{t:"Area Path",type:"text",group:"Identity"}, iterationPath:{t:"Iteration Path",type:"text",group:"Identity"},
+  release:{t:"Release",type:"text",group:"Identity"}, version:{t:"Version",type:"text",group:"Identity"},
+
+  id:{t:"ID",type:"number",group:"Identity"},
+  title:{t:"Title",type:"text",group:"Identity"},
+  type:{t:"Type",type:"enum",enum:["Task","Bug","Feature","Research"],group:"Identity"},
+
+  assignee:{t:"Assignee",type:"text",group:"People"},
+  reviewer:{t:"Reviewer",type:"text",group:"People"},
+  reporter:{t:"Reporter",type:"text",group:"People"},
+  watchers:{t:"Watchers",type:"list",group:"People"},
+  owners:{t:"Owners",type:"list",group:"People"},
+
+  status:{t:"Status",type:"enum",enum:["Draft","ToDo","InProgress","Blocked","Review","Done"],group:"Status"},
+  subStatus:{t:"Sub-status",type:"text",group:"Status"},
+  stateReason:{t:"State Reason",type:"text",group:"Status"},
+  resolution:{t:"Resolution",type:"text",group:"Status"},
+  isReopened:{t:"Reopened?",type:"boolean",group:"Status"},
+  reopenCount:{t:"Reopen Count",type:"number",group:"Status"},
+
+  createdAt:{t:"Created",type:"date",group:"Time"},
+  createdBy:{t:"Created By",type:"text",group:"Time"},
+  updatedAt:{t:"Updated",type:"date",group:"Time"},
+  updatedBy:{t:"Updated By",type:"text",group:"Time"},
+  startDate:{t:"Start",type:"date",group:"Time"},
+  dueDate:{t:"Due",type:"date",group:"Time"},
+  closedAt:{t:"Closed",type:"date",group:"Time"},
+  blockedAt:{t:"Blocked At",type:"date",group:"Time"},
+  unblockedAt:{t:"Unblocked At",type:"date",group:"Time"},
+  slaTarget:{t:"SLA Target",type:"date",group:"Time"},
+
+  storyPoints:{t:"Story Points",type:"number",group:"Effort"},
+  estimateH:{t:"Estimate (h)",type:"number",group:"Effort"},
+  spentH:{t:"Spent (h)",type:"number",group:"Effort"},
+  originalEstimateH:{t:"Original Estimate (h)",type:"number",group:"Effort"},
+  overtimeH:{t:"Overtime (h)",type:"number",group:"Effort"},
+
+  budgetPlanned:{t:"Budget Planned",type:"number",group:"Budget"},
+  budgetUsed:{t:"Budget Used",type:"number",group:"Budget"},
+  costCenter:{t:"Cost Center",type:"text",group:"Budget"},
+
+  kpi1:{t:"KPI-1",type:"number",group:"KPI"},
+  kpi2:{t:"KPI-2",type:"number",group:"KPI"},
+  kpi3:{t:"KPI-3",type:"number",group:"KPI"},
+  defectsFound:{t:"Defects Found",type:"number",group:"Quality"},
+  defectsFixed:{t:"Defects Fixed",type:"number",group:"Quality"},
+  testCases:{t:"Test Cases",type:"number",group:"Quality"},
+  testCoveragePct:{t:"Test Coverage %",type:"number",group:"Quality",fmt:(v)=>fmtPct(v)},
+  codeChurn:{t:"Code Churn",type:"number",group:"Quality"},
+  commitCount:{t:"Commit Count",type:"number",group:"Quality"},
+  buildPassRatePct:{t:"Build Pass Rate %",type:"number",group:"Quality",fmt:(v)=>fmtPct(v)},
+
+  env:{t:"Environment",type:"enum",enum:["Dev","Staging","Prod"],group:"System"},
+  city:{t:"City",type:"text",group:"System"},
+  country:{t:"Country",type:"text",group:"System"},
+
+  tags:{t:"Tags",type:"list",group:"Meta"},
+  labels:{t:"Labels",type:"list",group:"Meta"},
+  attachments:{t:"Attachments",type:"list",group:"Meta"},
+  links:{t:"Links",type:"list",group:"Meta"},
+  ticketRefs:{t:"Ticket Refs",type:"list",group:"Meta"},
+  relatedDocs:{t:"Related Docs",type:"list",group:"Meta"},
+  description:{t:"Description",type:"text",group:"Meta"},
+  acceptance:{t:"Acceptance",type:"text",group:"Meta"},
+  notes:{t:"Notes",type:"text",group:"Meta"},
+  pii:{t:"Contains PII?",type:"boolean",group:"Security"},
+  securityImpact:{t:"Security Impact",type:"enum",enum:["Low","Medium","High","Critical"],group:"Security"},
+  complianceArea:{t:"Compliance Areas",type:"list",group:"Security"},
+
+  remainingH:{t:"Remaining (h)",type:"calc",group:"Effort",from:r=>Math.max(((r.estimateH||0)-(r.spentH||0)),0)},
+  progressPct:{t:"Progress %",type:"calc",group:"KPI",from:r=>(r.estimateH?Math.min((r.spentH/r.estimateH)*100,100):0),fmt:(v)=>fmtPct(v)},
+  ageDays:{t:"Age (d)",type:"calc",group:"Time",from:r=>daysBetween(r.createdAt, nowISO())},
+  cycleTimeDays:{t:"Cycle Time (d)",type:"calc",group:"Time",from:r=>(r.closedAt&&r.startDate?daysBetween(r.startDate,r.closedAt):null)},
+  leadTimeDays:{t:"Lead Time (d)",type:"calc",group:"Time",from:r=>(r.closedAt&&r.createdAt?daysBetween(r.createdAt,r.closedAt):null)},
+  slaBreached:{t:"SLA Breached?",type:"calc",group:"Time",from:r=> (r.slaTarget && r.status!=="Done" && Date.now()>Date.parse(r.slaTarget)) },
+  onTrack:{t:"On Track",type:"calc",group:"Status",from:r=>{
+    const rem = Math.max(((r.estimateH||0)-(r.spentH||0)),0);
+    const daysLeft = r.dueDate ? daysBetween(nowISO(), r.dueDate) : 999;
+    return daysLeft >= (rem/6);
+  }},
+  deadlineRisk:{t:"Deadline Risk",type:"calc",group:"Status",from:r=>{
+    const rem = Math.max(((r.estimateH||0)-(r.spentH||0)),0);
+    const daysLeft = r.dueDate ? daysBetween(nowISO(), r.dueDate) : 999;
+    if(daysLeft < rem/6 - 2) return "High";
+    if(daysLeft < rem/6 + 1) return "Medium";
+    return "Low";
+  }}
+};
+
+/* -------------------- Sample Data (4 + 180) -------------------- */
+const SEED=[
+  { id:101,title:"Implement login flow",type:"Feature",org:"Routinet",businessUnit:"Core",team:"App",
+    project:"Routinet",epic:"Auth Revamp",featureId:"AUTH-12",component:"UI",module:"Auth",areaPath:"Products/Platform/Routinet",iterationPath:"2025/S42",
+    release:"2025.8",version:"1.2.0", assignee:"Ali",reviewer:"Maria",reporter:"PM",watchers:["Jonas","Hannah"],owners:["Ali"],
+    status:"InProgress",subStatus:"Implementing",stateReason:"Planned",resolution:null,isReopened:false,reopenCount:0,
+    createdAt:"2025-08-01",createdBy:"PM",updatedAt:"2025-08-16",updatedBy:"Ali",
+    startDate:"2025-08-02",dueDate:"2025-08-25",closedAt:null,blockedAt:null,unblockedAt:null,slaTarget:"2025-08-28",
+    storyPoints:8,estimateH:24,spentH:12,originalEstimateH:20,overtimeH:1,
+    budgetPlanned:5000,budgetUsed:2400,costCenter:"CC-100",
+    kpi1:0.8,kpi2:0.6,kpi3:0.7,defectsFound:2,defectsFixed:1,testCases:20,testCoveragePct:62,codeChurn:120,commitCount:18,buildPassRatePct:92,
+    env:"Dev",city:"Berlin",country:"DE",tags:["auth","frontend"],labels:["priority:P2"],attachments:["spec.pdf"],links:["https://repo/pr/45"],ticketRefs:["AZ#1234"],relatedDocs:["Confluence:Auth"],
+    description:"Add JWT login + refresh.",acceptance:"User stays logged in.",notes:"Backend endpoint confirmed.", pii:false,securityImpact:"Medium",complianceArea:["GDPR"], priority:"P2"
+  },
+  { id:102,title:"Fix payment rounding",type:"Bug",org:"Platform",businessUnit:"Core",team:"API",
+    project:"Platform",epic:"Billing",featureId:"BILL-3",
+    component:"Payments",module:"Math",areaPath:"Products/Platform/Billing",iterationPath:"2025/S41",
+    release:"2025.8",version:"1.1.3",assignee:"Saeed",reviewer:"Hannah",reporter:"Finance",watchers:["Ops"],owners:["Saeed"],
+    status:"Done",subStatus:"Merged",stateReason:"Fixed",resolution:"Resolved",isReopened:true,reopenCount:1,
+    createdAt:"2025-07-28",createdBy:"Finance",updatedAt:"2025-08-12",updatedBy:"Saeed",
+    startDate:"2025-07-30",dueDate:"2025-08-12",closedAt:"2025-08-12",blockedAt:null,unblockedAt:null,slaTarget:"2025-08-15",
+    storyPoints:3,estimateH:10,spentH:8,originalEstimateH:8,overtimeH:0,
+    budgetPlanned:2000,budgetUsed:1200,costCenter:"CC-200",
+    kpi1:0.9,kpi2:0.85,kpi3:0.88,defectsFound:5,defectsFixed:5,testCases:12,testCoveragePct:70,codeChurn:40,commitCount:12,buildPassRatePct:98,
+    env:"Prod",city:"Tehran",country:"IR",tags:["billing","math"],labels:["priority:P1"],attachments:[],links:["https://repo/pr/71"],ticketRefs:["AZ#222"],relatedDocs:[],
+    description:"Rounding error for IRR.",acceptance:"Amounts match reports.",notes:"Deployed.", pii:false,securityImpact:"Low",complianceArea:[], priority:"P1"
+  },
+  { id:103,title:"Create dashboard widgets",type:"Feature",org:"Vision",businessUnit:"Analytics",team:"Web",
+    project:"VisionMetrics",epic:"Dashboard",featureId:"DASH-1",
+    component:"Dashboard",module:"Widgets",areaPath:"Products/VM/Dashboard",iterationPath:"2025/S43",
+    release:"2025.9",version:"0.9.0",assignee:"Maria",reviewer:"Jonas",reporter:"PM",watchers:["CEO"],owners:["Maria","Jonas"],
+    status:"Blocked",subStatus:"Waiting API",stateReason:"Dependency",resolution:null,isReopened:false,reopenCount:0,
+    createdAt:"2025-08-05",createdBy:"PM",updatedAt:"2025-08-15",updatedBy:"Maria",
+    startDate:"2025-08-06",dueDate:"2025-09-05",closedAt:null,blockedAt:"2025-08-14",unblockedAt:null,slaTarget:"2025-09-10",
+    storyPoints:13,estimateH:40,spentH:2,originalEstimateH:40,overtimeH:0,
+    budgetPlanned:8000,budgetUsed:900,costCenter:"CC-300",
+    kpi1:0.7,kpi2:0.62,kpi3:0.65,defectsFound:0,defectsFixed:0,testCases:0,testCoveragePct:0,codeChurn:10,commitCount:3,buildPassRatePct:60,
+    env:"Staging",city:"Munich",country:"DE",
+    tags:["ux","charts"],labels:["priority:P3"],attachments:["wireframe.fig"],links:["https://repo/pr/91"],ticketRefs:["AZ#333"],relatedDocs:["DesignGuide"],
+    description:"Widgets + filters + drill-down.",acceptance:"KPIs visible.",notes:"Blocked by API.",
+    pii:false,securityImpact:"Low",complianceArea:[], priority:"P3"
+  },
+  { id:104,title:"Refactor notification service",type:"Task",org:"TaskMan",businessUnit:"Ops",team:"Infra",
+    project:"TaskMan",epic:"Infra",featureId:"INF-22",
+    component:"Notifications",module:"Queue",areaPath:"Products/TaskMan/Infra",iterationPath:"2025/S41",
+    release:"2025.8",version:"2.0.0",assignee:"Niloofar",reviewer:"Board",reporter:"Ops",watchers:["Ops"],owners:["Ops"],
+    status:"Done",subStatus:"Refactored",stateReason:"Improvement",resolution:"Completed",isReopened:false,reopenCount:0,
+    createdAt:"2025-07-30",createdBy:"Ops",updatedAt:"2025-08-10",updatedBy:"Niloofar",
+    startDate:"2025-08-01",dueDate:"2025-08-10",closedAt:"2025-08-10",blockedAt:null,unblockedAt:null,slaTarget:"2025-08-20",
+    storyPoints:5,estimateH:16,spentH:16,originalEstimateH:16,overtimeH:0,
+    budgetPlanned:3000,budgetUsed:2200,costCenter:"CC-400",
+    kpi1:0.93,kpi2:0.88,kpi3:0.9,defectsFound:1,defectsFixed:1,testCases:8,testCoveragePct:55,codeChurn:22,commitCount:9,buildPassRatePct:95,
+    env:"Prod",city:"Hamburg",country:"DE",
+    tags:["infra","queues"],labels:["priority:P2"],attachments:[],links:["https://repo/pr/51"],ticketRefs:["AZ#444"],relatedDocs:["ADR-queue.md"],
+    description:"Replace legacy queue.",acceptance:"No message loss.",notes:"",
+    pii:false,securityImpact:"Medium",complianceArea:["SOX"], priority:"P2"
+  }
+];
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function randInt(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+function randDate(startISO,endISO){ const s=Date.parse(startISO),e=Date.parse(endISO); const t=s+Math.random()*(e-s); return new Date(t).toISOString().slice(0,10); }
+function addDays(iso,d){ return new Date(Date.parse(iso)+d*86400000).toISOString().slice(0,10); }
+function genTasks(n,startId=200){
+  const titles = ["Integrate SSO","Optimize query","Migrate service","Implement cache","Fix NPE","Refine UX","Add metrics","CI/CD hardening","Payment webhook","i18n pass","Accessibility audit","Data pipeline","Model retrain","Feature gating","Error budget","Batch job","ETL step","Search relevance","Logging schema","Audit trail","Kubernetes upgrade","Queue tuning","API rate limit","Session store"];
+  const people = ["Ali","Sara","Reza","Maryam","Omid","Hannah","Jonas","Niloofar","Saeed","Maria","Parsa","Amir","Elham","Farhad","Leila"];
+  const cities = ["Berlin","Munich","Hamburg","Tehran","Shiraz","Isfahan","Paris","Prague","Warsaw","Madrid"];
+  const envs = ["Dev","Staging","Prod"];
+  const types = ["Task","Bug","Feature","Research"];
+  const statuses = ["Draft","ToDo","InProgress","Blocked","Review","Done"];
+  const priorities = ["P1","P2","P3","P4"];
+  const arr=[];
+  for(let i=0;i<n;i++){
+    const id = startId+i;
+    const created = randDate("2025-06-15","2025-08-05");
+    const start = addDays(created, randInt(0,7));
+    const due = addDays(start, randInt(3,30));
+    const closed = (Math.random()<0.45)? addDays(start, randInt(2,28)) : null;
+    const status = closed? "Done" : pick(statuses);
+    const estimate = randInt(8,64);
+    const spent = Math.min(estimate + randInt(-4,10), Math.round(estimate*1.4));
+    const story = [3,5,8,13][randInt(0,3)];
+    const tCov = randInt(30,95);
+    const pass = randInt(60,100);
+    const ass = pick(people);
+    arr.push({
+      id, title: pick(titles), type: pick(types),
+      org:"Corp", businessUnit: ["Core","Ops","Analytics","Growth"][randInt(0,3)], team:["Web","API","ML","App","Infra"][randInt(0,4)],
+      project:["Atlas","Vision","Routinet","Platform","TaskMan"][randInt(0,4)],
+      epic:["Auth","Billing","Reporting","Observability","Data"][randInt(0,4)],
+      featureId: "F-"+randInt(10,999),
+      component:["UI","API","Worker","DB","Queue"][randInt(0,4)],
+      module:["Auth","Payments","Analytics","Search","Notify"][randInt(0,4)],
+      areaPath:"Products/"+["A","B","C"][randInt(0,2)], iterationPath:"2025/S"+randInt(35,48),
+      release:"2025."+randInt(7,12), version: `${randInt(0,3)}.${randInt(0,9)}.${randInt(0,9)}`,
+      assignee:ass, reviewer: pick(people), reporter: pick(["PM","QA","SRE","Finance","Ops"]),
+      watchers:[pick(people)], owners:[ass],
+      status, subStatus: status==="InProgress"?"Implementing": (status==="Blocked"?"Waiting":""),
+      stateReason: status==="Done"?"Fixed":"Planned", resolution: status==="Done"?"Resolved":null,
+      isReopened: Math.random()<0.2, reopenCount: randInt(0,2),
+      createdAt: created, createdBy: "System", updatedAt: addDays(created, randInt(1,25)), updatedBy: pick(people),
+      startDate: start, dueDate: due, closedAt: closed, blockedAt: (status==="Blocked"? addDays(start, randInt(1,6)) : null),
+      unblockedAt: null, slaTarget: addDays(due, randInt(0,3)),
+      storyPoints: story, estimateH: estimate, spentH: Math.max(0,spent), originalEstimateH: estimate-randInt(0,8), overtimeH: Math.max(0,randInt(0,4)),
+      budgetPlanned: randInt(1000,12000), budgetUsed: randInt(800,10000), costCenter: "CC-"+randInt(100,999),
+      kpi1: +(Math.random()*1).toFixed(2), kpi2: +(Math.random()*1).toFixed(2), kpi3: +(Math.random()*1).toFixed(2),
+      defectsFound: randInt(0,9), defectsFixed: randInt(0,9),
+      testCases: randInt(0,40), testCoveragePct: tCov, codeChurn: randInt(10,400), commitCount: randInt(0,40), buildPassRatePct: pass,
+      env: pick(envs), city: pick(cities), country: ["DE","IR","FR","CZ","ES","PL"][randInt(0,5)],
+      tags:["auto"], labels:["priority:"+pick(priorities)], attachments:[], links:[], ticketRefs:[], relatedDocs:[],
+      description:"—", acceptance:"—", notes:"—",
+      pii: Math.random()<0.05, securityImpact: pick(["Low","Medium","High","Critical"]),
+      complianceArea: (Math.random()<0.2?["GDPR"]:[]), priority: pick(priorities)
+    });
+  }
+  return arr;
+}
+const tasks=[...SEED, ...genTasks(180,200)];
+
+/* -------------------- Utils -------------------- */
+const nowISO = ()=> new Date().toISOString().slice(0,10);
+const daysBetween = (d1,d2)=> Math.round((Date.parse(d2)-Date.parse(d1))/86400000*10)/10;
+const str = v => String(v ?? "");
+const num = v => Number(v);
+const ts  = v => Date.parse(v);
+const fmtPct = v => (v==null || isNaN(v)) ? "—" : (Number(v).toFixed(0)+"%");
+const toArr = v => Array.isArray(v) ? [...v].map(x=>String(x)) : (v ? [String(v)] : []);
+const escapeHtml = s => String(s??"").replace(/[&<>"']/g,m=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
+
+/* -------------------- Toast -------------------- */
+let __toastTimer=null;
+function showToast(msg, timeout=2200){
+  const t=document.getElementById("toast");
+  if(__toastTimer){ clearTimeout(__toastTimer); __toastTimer=null; }
+  t.textContent=msg; t.classList.add("show");
+  __toastTimer=setTimeout(()=>t.classList.remove("show"), timeout);
+}
+
+/* -------------------- Main List (Lazy 10-by-10) -------------------- */
+let query="", statusFilter="ALL", selectedIds=new Set();
+const tbody=document.getElementById("tbody");
+const countEl=document.getElementById("count");
+const compareBtn=document.getElementById("compareBtn");
+const listWrap=document.getElementById("listWrap");
+const PAGE=10;
+let pageIndex=0;
+let filteredCache=[];
+
+function filtered(){
+  const q=query.trim().toLowerCase();
+  return tasks.filter(t=>{
+    const okQ=!q || t.title.toLowerCase().includes(q) || (t.assignee||"").toLowerCase().includes(q);
+    const okStatus = statusFilter==="ALL" ? true : t.status===statusFilter;
+    return okQ && okStatus;
+  });
+}
+function resetList(){
+  pageIndex=0; tbody.innerHTML=""; loadNextPage(true);
+}
+function renderRows(slice){
+  const rows = slice.map(t=>`
+    <tr>
+      <td class="sticky-1"><input type="checkbox" ${selectedIds.has(t.id)?'checked':''} onchange="toggleSelect(${t.id}, this.checked)"/></td>
+      <td class="sticky-2">${t.id}</td>
+      <td style="text-align:right">${escapeHtml(t.title)}</td>
+      <td>${escapeHtml(t.assignee||"")}</td>
+      <td><span class="status ${String(t.status||'').replace(' ','')}">${t.status}</span></td>
+      <td>${escapeHtml(t.priority || "—")}</td>
+      <td class="nowrap">${t.dueDate || "—"}</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(${t.id})">Quick Compare</button></td>
+    </tr>
+  `).join("");
+  tbody.insertAdjacentHTML('beforeend', rows);
+}
+function renderSkeleton(n){
+  const sk = Array.from({length:n}).map(()=>`
+    <tr>
+      <td class="sticky-1"><div class="skeleton" style="height:18px;border-radius:6px"></div></td>
+      <td class="sticky-2"><div class="skeleton" style="height:18px;border-radius:6px"></div></td>
+      <td><div class="skeleton" style="height:18px;border-radius:6px"></div></td>
+      <td><div class="skeleton" style="height:18px;border-radius:6px"></div></td>
+      <td><div class="skeleton" style="height:18px;border-radius:6px"></div></td>
+      <td><div class="skeleton" style="height:18px;border-radius:6px"></div></td>
+      <td><div class="skeleton" style="height:18px;border-radius:6px"></div></td>
+      <td><div class="skeleton" style="height:18px;border-radius:6px"></div></td>
+    </tr>`).join("");
+  tbody.insertAdjacentHTML('beforeend', sk);
+  return n;
+}
+function removeLastNRows(n){
+  for(let i=0;i<n;i++){ if(tbody.lastElementChild) tbody.removeChild(tbody.lastElementChild); }
+}
+function loadNextPage(initial=false){
+  if(initial){
+    filteredCache = filtered();
+    countEl.textContent = `${filteredCache.length} مورد`;
+  }
+  if(pageIndex*PAGE >= filteredCache.length) return;
+  const start = pageIndex*PAGE;
+  const end = Math.min(start+PAGE, filteredCache.length);
+  const countSk = renderSkeleton(Math.min(PAGE, filteredCache.length-start));
+  setTimeout(()=>{
+    removeLastNRows(countSk);
+    renderRows(filteredCache.slice(start,end));
+    pageIndex++;
+  }, initial?120:80);
+}
+
+window.toggleSelect=(id,checked)=>{ if(checked) selectedIds.add(id); else selectedIds.delete(id); syncCompareBtn(); };
+function syncCompareBtn(){ const n=selectedIds.size; compareBtn.textContent=`Compare (${n})`; compareBtn.disabled=n<2; }
+
+document.getElementById('q').addEventListener('input', e=>{ query=e.target.value; resetList(); });
+document.getElementById('statusFilter').addEventListener('change', e=>{ statusFilter=e.target.value; resetList(); });
+document.getElementById('selectAll').addEventListener('click', ()=>{ filteredCache.forEach(t=>selectedIds.add(t.id)); syncCompareBtn(); showToast("همهٔ ردیف‌های قابل‌نمایش انتخاب شدند"); });
+document.getElementById('clearSel').addEventListener('click', ()=>{ selectedIds.clear(); syncCompareBtn(); showToast("انتخاب‌ها حذف شد"); });
+compareBtn.addEventListener('click', ()=> openCompare([...selectedIds], 'manual', false));
+
+/* Infinite scroll for list */
+listWrap.addEventListener('scroll', ()=>{
+  const nearBottom = listWrap.scrollTop + listWrap.clientHeight >= listWrap.scrollHeight - 12;
+  if(nearBottom) loadNextPage(false);
+});
+/* Info toggle + theme main */
+document.getElementById('infoBtn').addEventListener('click', ()=> {
+  const p=document.getElementById('infoPanel');
+  p.style.display = p.style.display==='none' ? 'block' : 'none';
+});
+document.getElementById('themeToggleMain').addEventListener('change', e=>{
+  document.body.setAttribute('data-theme', e.target.checked?'dark':'light');
+});
+
+/* initial paint */
+resetList();
+
+/* -------------------- Compare Modal -------------------- */
+const ALL_FIELDS = Object.keys(REG);
+const GROUPS=[...new Set(ALL_FIELDS.map(k=>REG[k].group))];
+
+const cmpBackdrop=document.getElementById('cmpBackdrop');
+const cmpHost=document.getElementById('cmpHost');
+const viewModeSel=document.getElementById('viewMode');
+const onlyDiff=document.getElementById('onlyDiff');
+const baselineSel=document.getElementById('baseline');
+const sortVariance=document.getElementById('sortVariance');
+const groupFilter=document.getElementById('groupFilter');
+const fieldSearch=document.getElementById('fieldSearch');
+const heatmap=document.getElementById('heatmap');
+const markOutliers=document.getElementById('markOutliers');
+const pinBaselineBtn=document.getElementById('pinBaselineBtn');
+const unpinAllBtn=document.getElementById('unpinAllBtn');
+const closeCmp=document.getElementById('closeCmp');
+const themeToggle=document.getElementById('themeToggle');
+const baselineBadge=document.getElementById('baselineBadge');
+const topN=document.getElementById('topN');
+const compact=document.getElementById('compact');
+const wrap=document.getElementById('wrap');
+const autofit=document.getElementById('autofit');
+const zoom=document.getElementById('zoom');
+const noScroll=document.getElementById('noScroll');
+const meterBar=document.getElementById('meterBar');
+const meterText=document.getElementById('meterText');
+
+closeCmp.addEventListener('click', closeCompare);
+cmpBackdrop.addEventListener('click', e=>{ if(e.target===cmpBackdrop) closeCompare(); });
+
+pinBaselineBtn.addEventListener('click', ()=>{ if(baselineId) togglePin(baselineId,true); });
+unpinAllBtn.addEventListener('click', ()=>{ pinnedIds=[]; applyPinning(); showToast("همهٔ پین‌ها برداشته شد"); });
+
+let compareItems=[];
+let baselineId=null;
+let pinnedIds=[];
+
+/* theme in modal */
+themeToggle.addEventListener('change', e=>{
+  document.body.setAttribute('data-theme', e.target.checked ? 'dark':'light');
+});
+
+/* compact/wrap/autofit/zoom toggles */
+function applyLayoutToggles(){
+  const root=document.getElementById('modalRoot');
+  root.classList.toggle('compact', compact.checked);
+  root.classList.toggle('nowrap-off', wrap.checked);
+  const table=cmpHost.querySelector('table.matrix');
+  if(table){ table.style.tableLayout = autofit.checked ? 'fixed':'auto'; }
+  document.getElementById('modalContent').style.zoom = (Number(zoom.value)/100).toString();
+}
+[compact,wrap,autofit,zoom].forEach(el=>el.addEventListener('input', applyLayoutToggles));
+noScroll.addEventListener('change', ()=>{
+  const on=noScroll.checked;
+  compact.checked=on; wrap.checked=on; autofit.checked=on; zoom.value= on? "90":"100";
+  applyLayoutToggles();
+});
+
+function populateGroupFilter(){
+  groupFilter.innerHTML = `<option value="ALL">همه گروه‌ها</option>` + GROUPS.map(g=>`<option value="${g}">${g}</option>`).join("");
+}
+populateGroupFilter();
+
+/* Helpers */
+const isNum = v => Number.isFinite(Number(v));
+const inferType = v => (v==null? "text" : Array.isArray(v)? "list" : (typeof v==="number"?"number": (typeof v==="boolean"?"boolean" : (isFinite(Date.parse(v))?"date": (!isNaN(Number(v))?"number":"text")))));
+function getValue(row,key){ const def=REG[key]; if(!def) return row[key]; if(def.type==="calc"){ try{return def.from(row)}catch{return null} } return row[key]; }
+function valuesForField(items,key){ return items.map(it=>getValue(it,key)); }
+function equalAllByType(key, values){
+  let type = REG[key]?.type || "text"; if(type==="calc") type=inferType(values[0]);
+  switch(type){
+    case "number": return values.every(v=> num(v)===num(values[0]));
+    case "date":   return values.every(v=> ts(v)===ts(values[0]));
+    case "boolean":return values.every(v=> !!v === !!values[0]);
+    case "list":   { const norm=values.map(v=> toArr(v).sort().join("|")); return norm.every(v=> v===norm[0]); }
+    default:       return values.every(v=> str(v)===str(values[0]));
+  }
+}
+function varianceScore(key, items){
+  const vals=items.map(it=>getValue(it,key));
+  let type=REG[key]?.type || "text"; if(type==="calc") type=inferType(vals[0]);
+  let canon;
+  switch(type){
+    case "number":  canon=vals.map(v=>String(num(v))); break;
+    case "date":    canon=vals.map(v=>String(ts(v)));  break;
+    case "boolean": canon=vals.map(v=>String(!!v));    break;
+    case "list":    canon=vals.map(v=> toArr(v).sort().join("|")); break;
+    default:        canon=vals.map(v=> str(v).toLowerCase());
+  }
+  return new Set(canon).size;
+}
+function fieldsSorted(items, fields){
+  let arr=[...fields];
+  if(sortVariance.checked) arr.sort((a,b)=>varianceScore(b,items)-varianceScore(a,items));
+  const n=parseInt(topN.value,10); if(!isNaN(n)&&n>0) arr=arr.slice(0,n);
+  return arr;
+}
+function fieldListFiltered(){
+  const group=groupFilter.value;
+  const q=fieldSearch.value.trim().toLowerCase();
+  return Object.keys(REG).filter(k=>{
+    if(group!=="ALL" && REG[k].group!==group) return false;
+    if(q && !REG[k].t.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+function stats(vals){
+  const arr=vals.map(Number).filter(v=>!isNaN(v)); const n=arr.length; if(!n) return {mean:0,sd:0,min:0,max:0};
+  const mean=arr.reduce((a,b)=>a+b,0)/n; const sd=Math.sqrt(arr.reduce((a,b)=>a+(b-mean)*(b-mean),0)/n);
+  return {mean,sd,min:Math.min(...arr),max:Math.max(...arr)};
+}
+function linMap(x,min,max){ if(min===max) return 0.5; return Math.max(0,Math.min(1,(x-min)/(max-min))); }
+function heatColor(p){ return `linear-gradient(0deg, ${p<=0.5?'var(--heat-low)':'var(--heat-high)'}, ${p<=0.5?'var(--heat-low)':'var(--heat-high)'})`; }
+function formatCellRaw(key,v){ const def=REG[key]||{}; if(def.type==="boolean") return v?"Yes":"No"; if(def.type==="list") return toArr(v).join(", ")||"—"; if(def.fmt) return def.fmt(v); return (v==null||v==="")?"—":escapeHtml(v); }
+function formatCell(key,v){ if(key==="status"){ const cls=String(v||"").replace(' ',''); return `<span class="status ${cls}">${escapeHtml(v||"—")}</span>`; } return formatCellRaw(key,v); }
+
+/* PIN logic */
+function applyPinning(){
+  const table=cmpHost.querySelector('table.matrix'); if(!table) return;
+  table.querySelectorAll('.pcol,.pcol-head').forEach(el=>{ el.classList.remove('pcol','pcol-head'); el.style.right=''; });
+  const theadRow=table.tHead?.rows[0]; if(!theadRow) return;
+  const ths=[...theadRow.cells];
+
+  // rowlabel sticky
+  const rowLabelCells=[ths[0], ...[...table.tBodies[0].rows].map(r=>r.cells[0])];
+  rowLabelCells.forEach(el=>{ el.classList.add('pcol'); el.style.right='0px'; });
+
+  const idToCol={};
+  for(let i=1;i<ths.length;i++){ const m=(ths[i].textContent||'').match(/#(\d+)/); if(m) idToCol[Number(m[1])]=i; }
+
+  const rowlabelWidth=ths[0].getBoundingClientRect().width; let offset=rowlabelWidth;
+  pinnedIds.forEach(pid=>{
+    const colIdx=idToCol[pid]; if(colIdx==null) return;
+    const colCells=[ths[colIdx], ...[...table.tBodies[0].rows].map(r=>r.cells[colIdx])];
+    colCells.forEach(el=>{ el.classList.add('pcol'); if(el.tagName==='TH') el.classList.add('pcol-head'); el.style.right=offset+'px'; });
+    const w=ths[colIdx].getBoundingClientRect().width; offset+=w;
+  });
+
+  table.querySelectorAll('button[data-pin-id]').forEach(btn=>{
+    const id=Number(btn.getAttribute('data-pin-id')); btn.classList.toggle('active', pinnedIds.includes(id));
+  });
+}
+function togglePin(id,toFront=false){
+  const idx=pinnedIds.indexOf(id);
+  if(idx>=0) pinnedIds.splice(idx,1);
+  else { if(toFront) pinnedIds.unshift(id); else pinnedIds.push(id); }
+  applyPinning();
+}
+
+/* Modal open/close + baseline */
+function updateBaselineBadge(){ const it=compareItems.find(x=>x.id===baselineId); baselineBadge.textContent = it ? `Baseline: #${it.id} — ${it.title}` : 'Baseline: —'; }
+function reorderByBaseline(){
+  if(!baselineId) return;
+  compareItems = [ compareItems.find(x=>x.id===baselineId), ...compareItems.filter(x=>x.id!==baselineId) ].filter(Boolean);
+}
+
+function openCompare(ids, origin='manual', silent=false){
+  const idList = ids && ids.length ? ids : [...selectedIds];
+  compareItems = idList.map(id=>tasks.find(t=>t.id===id)).filter(Boolean);
+  if(compareItems.length < 2){ showToast("حداقل دو مورد برای مقایسه لازم است."); return; }
+
+  baselineId = compareItems[0].id;
+  baselineSel.innerHTML = compareItems.map(t=>`<option value="${t.id}">#${t.id} – ${escapeHtml(t.title)}</option>`).join("");
+  baselineSel.value = String(baselineId);
+  updateBaselineBadge();
+
+  groupFilter.value="ALL"; fieldSearch.value=""; heatmap.checked=false; markOutliers.checked=false;
+  sortVariance.checked=false; onlyDiff.checked=false; topN.value=""; pinnedIds=[]; noScroll.checked=false;
+  compact.checked=false; wrap.checked=false; autofit.checked=false; zoom.value="100";
+
+  viewModeSel.value="matrix";
+  cmpBackdrop.style.display='flex'; cmpBackdrop.setAttribute('aria-hidden','false');
+
+  setTimeout(()=>{ renderCompareView(true); applyLayoutToggles(); }, 50);
+  if(!silent) showToast((origin==='quick'?'Quick Compare: ':'Compare: ')+idList.map(i=>'#'+i).join(', '));
+}
+function closeCompare(){ cmpBackdrop.style.display='none'; cmpBackdrop.setAttribute('aria-hidden','true'); }
+
+/* Quick Compare */
+function currentFilteredIds(){ return filteredCache.map(t=>t.id); }
+function quickCompare(id){
+  const base=id;
+  const selected=[...selectedIds].filter(x=>x!==base);
+  let ids=[];
+  if(selected.length>=1){ ids=[base,...selected]; }
+  else{
+    const vis=currentFilteredIds(); const idx=vis.indexOf(base);
+    const fallback=(idx>=0 && idx<vis.length-1) ? vis[idx+1] : vis[idx-1];
+    if(fallback==null){ showToast("برای Quick Compare حداقل دو ردیف لازم است."); return; }
+    ids=[base,fallback];
+  }
+  openCompare(ids,'quick',true);
+  baselineSel.value=String(base);
+  baselineId=base; reorderByBaseline(); updateBaselineBadge(); renderCompareView(true);
+}
+
+/* Controls */
+viewModeSel.addEventListener('change', ()=>renderCompareView(true));
+onlyDiff.addEventListener('change', ()=>renderCompareView(true));
+baselineSel.addEventListener('change', e=>{ baselineId=Number(e.target.value); reorderByBaseline(); updateBaselineBadge(); renderCompareView(true); });
+sortVariance.addEventListener('change', ()=>renderCompareView(true));
+groupFilter.addEventListener('change', ()=>renderCompareView(true));
+fieldSearch.addEventListener('input', ()=>renderCompareView(true));
+heatmap.addEventListener('change', ()=>renderCompareView(true));
+markOutliers.addEventListener('change', ()=>renderCompareView(true));
+topN.addEventListener('input', ()=>renderCompareView(true));
+
+/* ---- Progressive field rendering in modal (10-by-10) ---- */
+let FIELD_BATCH=10;
+let fieldCursor=0;
+let observer=null;
+let totalFields=0;
+
+function resetFieldPaging(total=0){
+  fieldCursor=0; totalFields=total; setMeter(0);
+  if(observer){ observer.disconnect(); observer=null; }
+}
+function setMeter(p){ const pct=Math.max(0,Math.min(100, Math.round(p))); meterBar.style.width=pct+"%"; meterText.textContent=pct+"%"; }
+
+/* Wrapper render entry */
+function renderCompareView(resetPaging=false){
+  const allFields=fieldsSorted(compareItems, fieldListFiltered())
+    .filter(k=> !onlyDiff.checked || !equalAllByType(k, valuesForField(compareItems,k)));
+  if(resetPaging) resetFieldPaging(allFields.length);
+  const mode=viewModeSel.value;
+  if(mode==="matrix") renderMatrixPaged(allFields);
+  else if(mode==="stacked") renderStackedPaged(allFields);
+  else renderDeltaPaged(allFields);
+}
+
+/* Common helpers */
+function skeletonRow(cols=compareItems.length){
+  return `<tr>
+    <td class="rowlabel"><div class="skeleton" style="height:14px;width:80px;border-radius:6px"></div></td>
+    ${Array.from({length:cols}).map(()=>`<td><div class="skeleton" style="height:14px;width:100%;border-radius:6px"></div></td>`).join("")}
+  </tr>`;
+}
+function mountObserver(container, loadMoreCb){
+  const sent=document.createElement('div'); sent.style.height='1px';
+  container.appendChild(sent);
+  observer=new IntersectionObserver((entries)=>{
+    if(entries[0].isIntersecting){ loadMoreCb(); }
+  }, {root: container, threshold: 1});
+  observer.observe(sent);
+}
+
+/* MATRIX paged */
+function renderMatrixPaged(fieldsAll){
+  const items=compareItems;
+  const fields=fieldsAll;
+  const numStats={};
+  fields.forEach(k=>{
+    let t=REG[k]?.type || "text"; if(t==="calc") t=inferType(getValue(items[0],k));
+    if(t==="number"){
+      const vals=valuesForField(items,k).map(Number).filter(v=>!isNaN(v));
+      if(vals.length) numStats[k]={...stats(vals)};
+    }
+  });
+  const thead = `<tr>
+      <th class="rowlabel">Field</th>
+      ${items.map(t=>`<th>
+         <div class="head-actions">
+           <button class="pin" data-pin-id="${t.id}" title="Pin/Unpin" onclick="togglePin(${t.id})">📌</button>
+         </div>
+         <span${t.id===baselineId?' class="badge"':''}>${t.id===baselineId?'Baseline — ':''}#${t.id}</span>
+         <div class="muted" style="font-weight:400">${escapeHtml(t.title)}</div>
+       </th>`).join("")}
+    </tr>`;
+
+  cmpHost.innerHTML = `
+    <div class="matrix-wrap" id="matrixWrap">
+      <table class="matrix" id="matrixTbl">
+        <thead>${thead}</thead>
+        <tbody id="matrixBody"></tbody>
+      </table>
+    </div>`;
+  applyLayoutToggles();
+  const body=document.getElementById('matrixBody');
+  renderBatchRowsMatrix(fields, items, numStats, body);
+  applyPinning();
+
+  const wrap=document.getElementById('matrixWrap');
+  mountObserver(wrap, ()=> renderBatchRowsMatrix(fields, items, numStats, body));
+}
+function renderBatchRowsMatrix(fields, items, numStats, body){
+  let rendered=0;
+  while(rendered<FIELD_BATCH && fieldCursor<fields.length){
+    const key=fields[fieldCursor++];
+    const values=valuesForField(items,key);
+    const t=(REG[key]?.type==="calc")? inferType(values[0]) : (REG[key]?.type||"text");
+    const rowTds=values.map(v=>{
+      let style="", cls="", inner=formatCell(key,v);
+      if(heatmap.checked && t==="number" && numStats[key]){
+        const pv=Number(v); if(!isNaN(pv)){ const p=linMap(pv, numStats[key].min, numStats[key].max); style+=`background:${heatColor(p)};`; }
+      }
+      if(markOutliers.checked && t==="number" && numStats[key]){
+        const pv=Number(v), {mean,sd}=numStats[key]; if(sd>0 && Math.abs(pv-mean)>=2*sd) cls+=" outlier";
+      }
+      return `<td class="${cls}" style="${style}">${inner}</td>`;
+    }).join("");
+    const allSame=equalAllByType(key, values);
+    body.insertAdjacentHTML('beforeend', `<tr class="${allSame?'same':'diff'}"><td class="rowlabel">${REG[key].t}</td>${rowTds}</tr>`);
+    rendered++;
+  }
+  setMeter((fieldCursor/fields.length)*100);
+  if(fieldCursor<fields.length){
+    body.insertAdjacentHTML('beforeend', skeletonRow(items.length));
+  }
+}
+
+/* STACKED paged */
+function renderStackedPaged(fieldsAll){
+  const items=compareItems;
+  const groups={}; fieldsAll.forEach(k=>{ const g=REG[k].group; (groups[g]??=[]).push(k); });
+  cmpHost.innerHTML = `<div id="stackHost"></div>`;
+  const host=document.getElementById('stackHost');
+  const allKeys=Object.entries(groups).flatMap(([g,fs])=> fs.map(k=>({g,k})));
+  renderBatchRowsStacked(allKeys, items, host);
+
+  const content=document.getElementById('modalContent');
+  mountObserver(content, ()=> renderBatchRowsStacked(allKeys, items, host));
+}
+function renderBatchRowsStacked(allKeys, items, host){
+  let rendered=0;
+  while(rendered<FIELD_BATCH && fieldCursor<allKeys.length){
+    const {g,k}=allKeys[fieldCursor++]; const vals=valuesForField(items,k);
+    const pills = items.map((it,i)=>`<div class="badge" style="margin:4px 6px">#${it.id}: ${formatCellRaw(k, vals[i])}</div>`).join("");
+    host.insertAdjacentHTML('beforeend', `
+      <div class="card" style="margin:0 0 10px 0">
+        <div style="padding:8px 12px;background:linear-gradient(180deg,var(--head1),var(--head2));border-bottom:1px solid var(--border)"><b>${g}</b> — ${REG[k].t}</div>
+        <div style="padding:10px 12px">${pills}</div>
+      </div>`);
+    rendered++;
+  }
+  setMeter((fieldCursor/allKeys.length)*100);
+  if(fieldCursor<allKeys.length){
+    host.insertAdjacentHTML('beforeend', `<div class="skeleton" style="height:20px;border-radius:8px;margin:6px 0"></div>`);
+  }
+}
+
+/* DELTA paged */
+function renderDeltaPaged(fieldsAll){
+  const items=compareItems;
+  const base=items.find(x=>x.id===baselineId)||items[0];
+  const others=items.filter(x=>x.id!==base.id);
+  const fields=fieldsAll;
+  const numStats={};
+  fields.forEach(k=>{
+    let t=REG[k]?.type || "text"; if(t==="calc") t=inferType(getValue(items[0],k));
+    if(t==="number"){
+      const vals=items.map(it=>getValue(it,k)).map(Number).filter(v=>!isNaN(v));
+      if(vals.length) numStats[k]={...stats(vals)};
+    }
+  });
+
+  const thead=`<tr>
+      <th class="rowlabel">Field</th>
+      <th>
+        <div class="head-actions"><button class="pin" data-pin-id="${base.id}" onclick="togglePin(${base.id})">📌</button></div>
+        <span class="badge">Baseline — #${base.id}</span>
+        <div class="muted" style="font-weight:400">${escapeHtml(base.title)}</div>
+      </th>
+      ${others.map(t=>`<th>
+         <div class="head-actions"><button class="pin" data-pin-id="${t.id}" onclick="togglePin(${t.id})">📌</button></div>
+         #${t.id}
+         <div class="muted" style="font-weight:400">${escapeHtml(t.title)}</div>
+       </th>`).join("")}
+    </tr>`;
+
+  cmpHost.innerHTML=`
+    <div class="matrix-wrap" id="deltaWrap">
+      <table class="matrix" id="deltaTbl">
+        <thead>${thead}</thead>
+        <tbody id="deltaBody"></tbody>
+      </table>
+    </div>`;
+  applyLayoutToggles();
+  const body=document.getElementById('deltaBody');
+  renderBatchRowsDelta(fields, base, others, numStats, body);
+  applyPinning();
+
+  const wrap=document.getElementById('deltaWrap');
+  mountObserver(wrap, ()=> renderBatchRowsDelta(fields, base, others, numStats, body));
+}
+function formatDeltaCell(key, baseVal, v){
+  const def=REG[key]||{}; const type=def.type;
+  if(type==="number"){
+    const a=Number(baseVal), b=Number(v);
+    if(isFinite(a)&&isFinite(b)){
+      const d=b-a; const pct=(a===0)?null:(d/a)*100;
+      return `${formatCellRaw(key,v)} &nbsp; <span class="${d>=0?'delta-plus':'delta-minus'}">Δ ${d.toFixed(2)}${pct!=null?` (${pct.toFixed(1)}%)`:''}</span>`;
+    }
+    return formatCellRaw(key,v);
+  }
+  if(type==="date"){
+    const da=Date.parse(baseVal), db=Date.parse(v);
+    if(isFinite(da)&&isFinite(db)){
+      const dd=(db-da)/86400000;
+      return `${formatCellRaw(key,v)} &nbsp; <span class="${dd>=0?'delta-plus':'delta-minus'}">Δ ${dd.toFixed(1)}d</span>`;
+    }
+    return formatCellRaw(key,v);
+  }
+  if(type==="list"){
+    const na=toArr(baseVal), nb=toArr(v);
+    const sa=new Set(na), sb=new Set(nb);
+    const added=[...nb.filter(x=>!sa.has(x))].length;
+    const removed=[...na.filter(x=>!sb.has(x))].length;
+    const badge = (added||removed) ? ` &nbsp; <span class="${added>=removed?'delta-plus':'delta-minus'}">+${added}/-${removed}</span>` : "";
+    return `${formatCellRaw(key,v)}${badge}`;
+  }
+  const same = String(formatCellRaw(key,v))===String(formatCellRaw(key,baseVal));
+  return same ? formatCellRaw(key,v) : `<b>${formatCellRaw(key,v)}</b>`;
+}
+function renderBatchRowsDelta(fields, base, others, numStats, body){
+  let rendered=0;
+  while(rendered<FIELD_BATCH && fieldCursor<fields.length){
+    const key=fields[fieldCursor++];
+    const baseVal=getValue(base,key);
+    const vals=others.map(it=>getValue(it,key));
+
+    const cells=[ `<td>${formatCell(key, baseVal)}</td>` ];
+    vals.forEach(v=>{ cells.push(`<td>${formatDeltaCell(key, baseVal, v)}</td>`); });
+    body.insertAdjacentHTML('beforeend', `<tr><td class="rowlabel">${REG[key].t}</td>${cells.join("")}</tr>`);
+    rendered++;
+  }
+  setMeter((fieldCursor/fields.length)*100);
+  if(fieldCursor<fields.length){
+    body.insertAdjacentHTML('beforeend', skeletonRow(others.length+1));
+  }
+}
+
+/* -------------------- Export (current view) -------------------- */
+function currentFieldsForExport(){
+  const fs = fieldsSorted(compareItems, fieldListFiltered())
+    .filter(k=> !onlyDiff.checked || !equalAllByType(k, valuesForField(compareItems,k)));
+  return fs;
+}
+document.getElementById('exportCsv').addEventListener('click', ()=>{
+  if(!compareItems.length){ showToast("هیچ موردی برای خروجی نیست"); return; }
+  const fields=currentFieldsForExport();
+  const headers=["Field", ...compareItems.map(it=>`#${it.id}`)];
+  let csv = headers.join(",") + "\n";
+  fields.forEach(k=>{
+    const row=[REG[k].t, ...compareItems.map(it=>String(formatCellRaw(k, getValue(it,k))).replace(/"/g,'""'))];
+    csv += row.map(v=>`"${v}"`).join(",") + "\n";
+  });
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download="compare_view.csv"; a.click();
+});
+document.getElementById('exportJson').addEventListener('click', ()=>{
+  if(!compareItems.length){ showToast("هیچ موردی برای خروجی نیست"); return; }
+  const fields=currentFieldsForExport();
+  const payload = compareItems.map(it=>{
+    const o={}; fields.forEach(k=> o[REG[k].t]=getValue(it,k));
+    return {id:it.id,title:it.title, data:o};
+  });
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download="compare_view.json"; a.click();
+});
+</script>
+
+
+</body></html>

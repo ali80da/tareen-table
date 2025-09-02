@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html >
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Pro Tasks – Unlimited Compare (Fixed + Toast)</title>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazir-font@v30.1.0/dist/font-face.min.css');
+  :root{
+    --border:#e5e7eb; --muted:#6b7280; --bg:#f9fafb; --head:#f3f4f6; --accent:#111827;
+    --diff:#fff7ed; --same:#f9fafb; --ok:#ecfdf5; --bad:#fff1f2;
+  }
+  *{box-sizing:border-box; font-family:'Vazir', sans-serif !important;}
+  body{margin:0;color:#111827;background:#fff}
+  h1{font-size:18px;margin:16px}
+  .card{margin:12px 16px;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px;background:var(--bg);border-bottom:1px solid var(--border)}
+  .toolbar > *{height:36px}
+  input[type="text"], select{padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:#fff}
+  button{border:1px solid var(--border);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  label.chk{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+  table{width:100%;border-collapse:separate;border-spacing:0}
+  thead th{background:var(--head);border-bottom:1px solid var(--border);padding:10px 8px;font-weight:700;text-align:center;font-size:13px;white-space:nowrap}
+  tbody td{border-bottom:1px solid var(--border);padding:10px 8px;text-align:center;font-size:13px}
+  tbody tr:hover td{background:#fcfcff}
+  .status{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px}
+  .Done{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+  .InProgress{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+  .Blocked{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3}
+  .Draft{background:#f3f4f6;color:#374151;border:1px solid #e5e7eb}
+  .nowrap{white-space:nowrap}
+  .muted{color:var(--muted)}
+  .actions{display:flex;gap:6px;justify-content:center}
+
+  /* Modal */
+  .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal{max-width:95vw;width:100%;max-height:90vh;overflow:auto;background:#fff;border-radius:12px;border:1px solid var(--border);box-shadow:0 10px 30px rgba(0,0,0,.2)}
+  .modal header{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--head);border-bottom:1px solid var(--border)}
+  .modal .content{padding:12px 16px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .controls > *{height:34px}
+
+  /* Matrix view */
+  .matrix-wrap{overflow:auto;border:1px solid var(--border);border-radius:10px}
+  .matrix{border-collapse:separate;border-spacing:0;min-width:700px}
+  .matrix thead th,.matrix tbody td{border-bottom:1px solid var(--border);padding:8px 10px;vertical-align:top}
+  .matrix thead th{background:var(--head);position:sticky;top:0;z-index:2}
+  .rowlabel{position:sticky;right:0;background:#fff;z-index:1;white-space:nowrap;border-left:1px solid var(--border);font-weight:700}
+  .same td:not(.rowlabel){background:var(--same)}
+  .diff td:not(.rowlabel){background:var(--diff)}
+  .delta-plus{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:999px;padding:0 6px}
+  .delta-minus{background:#fff1f2;border:1px solid #fecdd3;border-radius:999px;padding:0 6px}
+
+  /* Stacked view */
+  .stack-group{border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden}
+  .stack-group h3{margin:0;background:var(--head);padding:8px 12px;font-size:14px}
+  .stack-row{display:grid;grid-template-columns:220px 1fr;gap:8px;padding:8px 12px;border-top:1px solid var(--border)}
+  .stack-row.diff{background:var(--diff)}
+  .stack-values{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{border:1px dashed var(--border);padding:2px 8px;border-radius:999px;font-size:12px}
+
+  .fsep{height:24px;width:1px;background:var(--border)}
+
+  /* Toast */
+  #toast {
+    visibility: hidden;
+    min-width: 240px;
+    background-color: #333;
+    color: #fff;
+    text-align: center;
+    border-radius: 8px;
+    padding: 12px 16px;
+    position: fixed;
+    z-index: 9999;
+    left: 50%;
+    bottom: 30px;
+    transform: translateX(-50%);
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity 0.35s ease, bottom 0.35s ease;
+  }
+  #toast.show {
+    visibility: visible;
+    opacity: 1;
+    bottom: 50px;
+  }
+</style>
+</head>
+<body>
+  <h1>لیست تسک‌ها + مقایسهٔ نامحدود (HTML)</h1>
+
+  <section class="card">
+    <div class="toolbar">
+      <input id="q" type="text" placeholder="جستجو در عنوان/مسئول…"/>
+      <select id="statusFilter" title="وضعیت">
+        <option value="ALL">همه وضعیت‌ها</option>
+        <option value="Draft">Draft</option>
+        <option value="ToDo">ToDo</option>
+        <option value="InProgress">In Progress</option>
+        <option value="Blocked">Blocked</option>
+        <option value="Review">Review</option>
+        <option value="Done">Done</option>
+      </select>
+      <button id="selectAll">انتخاب همه</button>
+      <button id="clearSel">حذف انتخاب</button>
+      <button id="compareBtn" disabled>Compare (0)</button>
+      <span class="muted" id="count" style="margin-inline-start:auto">— مورد</span>
+    </div>
+
+    <div style="overflow:auto">
+      <table id="grid" aria-label="Tasks">
+        <thead>
+          <tr>
+            <th style="width:44px">انتخاب</th>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Assignee</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th class="nowrap">Due Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"><!-- rows --></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Compare Modal -->
+  <div id="cmpBackdrop" class="backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document">
+      <header>
+        <strong>Compare</strong>
+        <div class="controls">
+          <select id="viewMode" title="View">
+            <option value="matrix">Matrix</option>
+            <option value="stacked">Stacked</option>
+            <option value="delta">Delta</option>
+          </select>
+          <span class="fsep"></span>
+          <label>Baseline:
+            <select id="baseline"></select>
+          </label>
+          <label class="chk"><input id="onlyDiff" type="checkbox"/> فقط اختلاف‌ها</label>
+          <label class="chk"><input id="sortVariance" type="checkbox"/> Sort by variance</label>
+          <span class="fsep"></span>
+          <select id="groupFilter" title="گروه فیلد">
+            <option value="ALL">همه گروه‌ها</option>
+          </select>
+          <input id="fieldSearch" type="text" placeholder="جستجو در نام فیلد…"/>
+          <span class="fsep"></span>
+          <button id="exportCsv">Export CSV</button>
+          <button id="exportJson">Export JSON</button>
+        </div>
+        <button id="closeCmp">بستن</button>
+      </header>
+      <div class="content">
+        <div id="cmpHost"><!-- views render here --></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* -------------------- رجیستری فیلدها -------------------- */
+const REG = {
+  org:{t:"Org",type:"text",group:"Identity"}, businessUnit:{t:"Business Unit",type:"text",group:"Identity"},
+  team:{t:"Team",type:"text",group:"Identity"}, project:{t:"Project",type:"text",group:"Identity"},
+  epic:{t:"Epic",type:"text",group:"Identity"}, featureId:{t:"Feature ID",type:"text",group:"Identity"},
+  parentId:{t:"Parent ID",type:"text",group:"Identity"}, linkedItems:{t:"Linked Items",type:"list",group:"Identity"},
+  component:{t:"Component",type:"text",group:"Identity"}, module:{t:"Module",type:"text",group:"Identity"},
+  areaPath:{t:"Area Path",type:"text",group:"Identity"}, iterationPath:{t:"Iteration Path",type:"text",group:"Identity"},
+  release:{t:"Release",type:"text",group:"Identity"}, version:{t:"Version",type:"text",group:"Identity"},
+
+  id:{t:"ID",type:"number",group:"Identity"},
+  title:{t:"Title",type:"text",group:"Identity"},
+  type:{t:"Type",type:"enum",enum:["Task","Bug","Feature","Research"],group:"Identity"},
+
+  assignee:{t:"Assignee",type:"text",group:"People"},
+  reviewer:{t:"Reviewer",type:"text",group:"People"},
+  reporter:{t:"Reporter",type:"text",group:"People"},
+  watchers:{t:"Watchers",type:"list",group:"People"},
+  owners:{t:"Owners",type:"list",group:"People"},
+
+  status:{t:"Status",type:"enum",enum:["Draft","ToDo","InProgress","Blocked","Review","Done"],group:"Status"},
+  subStatus:{t:"Sub-status",type:"text",group:"Status"},
+  stateReason:{t:"State Reason",type:"text",group:"Status"},
+  resolution:{t:"Resolution",type:"text",group:"Status"},
+  isReopened:{t:"Reopened?",type:"boolean",group:"Status"},
+  reopenCount:{t:"Reopen Count",type:"number",group:"Status"},
+
+  createdAt:{t:"Created",type:"date",group:"Time"},
+  createdBy:{t:"Created By",type:"text",group:"Time"},
+  updatedAt:{t:"Updated",type:"date",group:"Time"},
+  updatedBy:{t:"Updated By",type:"text",group:"Time"},
+  startDate:{t:"Start",type:"date",group:"Time"},
+  dueDate:{t:"Due",type:"date",group:"Time"},
+  closedAt:{t:"Closed",type:"date",group:"Time"},
+  blockedAt:{t:"Blocked At",type:"date",group:"Time"},
+  unblockedAt:{t:"Unblocked At",type:"date",group:"Time"},
+  slaTarget:{t:"SLA Target",type:"date",group:"Time"},
+
+  storyPoints:{t:"Story Points",type:"number",group:"Effort"},
+  estimateH:{t:"Estimate (h)",type:"number",group:"Effort"},
+  spentH:{t:"Spent (h)",type:"number",group:"Effort"},
+  originalEstimateH:{t:"Original Estimate (h)",type:"number",group:"Effort"},
+  overtimeH:{t:"Overtime (h)",type:"number",group:"Effort"},
+
+  budgetPlanned:{t:"Budget Planned",type:"number",group:"Budget"},
+  budgetUsed:{t:"Budget Used",type:"number",group:"Budget"},
+  costCenter:{t:"Cost Center",type:"text",group:"Budget"},
+
+  kpi1:{t:"KPI-1",type:"number",group:"KPI"},
+  kpi2:{t:"KPI-2",type:"number",group:"KPI"},
+  kpi3:{t:"KPI-3",type:"number",group:"KPI"},
+  defectsFound:{t:"Defects Found",type:"number",group:"Quality"},
+  defectsFixed:{t:"Defects Fixed",type:"number",group:"Quality"},
+  testCases:{t:"Test Cases",type:"number",group:"Quality"},
+  testCoveragePct:{t:"Test Coverage %",type:"number",group:"Quality",fmt:(v)=>fmtPct(v)},
+  codeChurn:{t:"Code Churn",type:"number",group:"Quality"},
+  commitCount:{t:"Commit Count",type:"number",group:"Quality"},
+  buildPassRatePct:{t:"Build Pass Rate %",type:"number",group:"Quality",fmt:(v)=>fmtPct(v)},
+
+  env:{t:"Environment",type:"enum",enum:["Dev","Staging","Prod"],group:"System"},
+  city:{t:"City",type:"text",group:"System"},
+  country:{t:"Country",type:"text",group:"System"},
+
+  tags:{t:"Tags",type:"list",group:"Meta"},
+  labels:{t:"Labels",type:"list",group:"Meta"},
+  attachments:{t:"Attachments",type:"list",group:"Meta"},
+  links:{t:"Links",type:"list",group:"Meta"},
+  ticketRefs:{t:"Ticket Refs",type:"list",group:"Meta"},
+  relatedDocs:{t:"Related Docs",type:"list",group:"Meta"},
+  description:{t:"Description",type:"text",group:"Meta"},
+  acceptance:{t:"Acceptance",type:"text",group:"Meta"},
+  notes:{t:"Notes",type:"text",group:"Meta"},
+  pii:{t:"Contains PII?",type:"boolean",group:"Security"},
+  securityImpact:{t:"Security Impact",type:"enum",enum:["Low","Medium","High","Critical"],group:"Security"},
+  complianceArea:{t:"Compliance Areas",type:"list",group:"Security"},
+
+  remainingH:{t:"Remaining (h)",type:"calc",group:"Effort",from:r=>Math.max(((r.estimateH||0)-(r.spentH||0)),0)},
+  progressPct:{t:"Progress %",type:"calc",group:"KPI",from:r=>(r.estimateH?Math.min((r.spentH/r.estimateH)*100,100):0),fmt:(v)=>fmtPct(v)},
+  ageDays:{t:"Age (d)",type:"calc",group:"Time",from:r=>daysBetween(r.createdAt, nowISO())},
+  cycleTimeDays:{t:"Cycle Time (d)",type:"calc",group:"Time",from:r=>(r.closedAt&&r.startDate?daysBetween(r.startDate,r.closedAt):null)},
+  leadTimeDays:{t:"Lead Time (d)",type:"calc",group:"Time",from:r=>(r.closedAt&&r.createdAt?daysBetween(r.createdAt,r.closedAt):null)},
+  slaBreached:{t:"SLA Breached?",type:"calc",group:"Time",from:r=> (r.slaTarget && !eqStatus(r.status,"Done") && Date.now()>Date.parse(r.slaTarget)) },
+  onTrack:{t:"On Track",type:"calc",group:"Status",from:r=>{
+    const rem = Math.max(((r.estimateH||0)-(r.spentH||0)),0);
+    const daysLeft = r.dueDate ? daysBetween(nowISO(), r.dueDate) : 999;
+    return daysLeft >= (rem/6);
+  }},
+  deadlineRisk:{t:"Deadline Risk",type:"calc",group:"Status",from:r=>{
+    const rem = Math.max(((r.estimateH||0)-(r.spentH||0)),0);
+    const daysLeft = r.dueDate ? daysBetween(nowISO(), r.dueDate) : 999;
+    if(daysLeft < rem/6 - 2) return "High";
+    if(daysLeft < rem/6 + 1) return "Medium";
+    return "Low";
+  }}
+};
+
+/* -------------------- داده نمونه -------------------- */
+const tasks = [
+  {
+    id:101,title:"Implement login flow",type:"Feature",org:"Routinet",businessUnit:"Core",team:"App",
+    project:"Routinet",epic:"Auth Revamp",featureId:"AUTH-12",parentId:null,linkedItems:["PR#45","DOC#1"],
+    component:"UI",module:"Auth",areaPath:"Products/Platform/Routinet",iterationPath:"2025/S42",
+    release:"2025.8",version:"1.2.0",
+    assignee:"Ali",reviewer:"Maria",reporter:"PM",watchers:["Jonas","Hannah"],owners:["Ali"],
+    status:"InProgress",subStatus:"Implementing",stateReason:"Planned",resolution:null,isReopened:false,reopenCount:0,
+    createdAt:"2025-08-01",createdBy:"PM",updatedAt:"2025-08-16",updatedBy:"Ali",
+    startDate:"2025-08-02",dueDate:"2025-08-25",closedAt:null,blockedAt:null,unblockedAt:null,slaTarget:"2025-08-28",
+    storyPoints:8,estimateH:24,spentH:12,originalEstimateH:20,overtimeH:1,
+    budgetPlanned:5000,budgetUsed:2400,costCenter:"CC-100",
+    kpi1:0.8,kpi2:0.6,kpi3:0.7,defectsFound:2,defectsFixed:1,testCases:20,testCoveragePct:62,codeChurn:120,commitCount:18,buildPassRatePct:92,
+    env:"Dev",city:"Berlin",country:"DE",
+    tags:["auth","frontend"],labels:["priority:P2"],attachments:["spec.pdf"],links:["https://repo/pr/45"],ticketRefs:["AZ#1234"],relatedDocs:["Confluence:Auth"],
+    description:"Add JWT login + refresh.",acceptance:"User stays logged in.",notes:"Backend endpoint confirmed.",
+    pii:false,securityImpact:"Medium",complianceArea:["GDPR"],
+    priority:"P2"
+  },
+  {
+    id:102,title:"Fix payment rounding",type:"Bug",org:"Platform",businessUnit:"Core",team:"API",
+    project:"Platform",epic:"Billing",featureId:"BILL-3",parentId:null,linkedItems:["PR#71"],
+    component:"Payments",module:"Math",areaPath:"Products/Platform/Billing",iterationPath:"2025/S41",
+    release:"2025.8",version:"1.1.3",
+    assignee:"Saeed",reviewer:"Hannah",reporter:"Finance",watchers:["Ops"],owners:["Saeed"],
+    status:"Done",subStatus:"Merged",stateReason:"Fixed",resolution:"Resolved",isReopened:true,reopenCount:1,
+    createdAt:"2025-07-28",createdBy:"Finance",updatedAt:"2025-08-12",updatedBy:"Saeed",
+    startDate:"2025-07-30",dueDate:"2025-08-12",closedAt:"2025-08-12",blockedAt:null,unblockedAt:null,slaTarget:"2025-08-15",
+    storyPoints:3,estimateH:10,spentH:8,originalEstimateH:8,overtimeH:0,
+    budgetPlanned:2000,budgetUsed:1200,costCenter:"CC-200",
+    kpi1:0.9,kpi2:0.85,kpi3:0.88,defectsFound:5,defectsFixed:5,testCases:12,testCoveragePct:70,codeChurn:40,commitCount:12,buildPassRatePct:98,
+    env:"Prod",city:"Tehran",country:"IR",
+    tags:["billing","math"],labels:["priority:P1"],attachments:[],links:["https://repo/pr/71"],ticketRefs:["AZ#222"],relatedDocs:[],
+    description:"Rounding error for IRR.",acceptance:"Amounts match reports.",notes:"Deployed.",
+    pii:false,securityImpact:"Low",complianceArea:[],
+    priority:"P1"
+  },
+  {
+    id:103,title:"Create dashboard widgets",type:"Feature",org:"Vision",businessUnit:"Analytics",team:"Web",
+    project:"VisionMetrics",epic:"Dashboard",featureId:"DASH-1",parentId:"FEAT-10",linkedItems:["PR#91"],
+    component:"Dashboard",module:"Widgets",areaPath:"Products/VM/Dashboard",iterationPath:"2025/S43",
+    release:"2025.9",version:"0.9.0",
+    assignee:"Maria",reviewer:"Jonas",reporter:"PM",watchers:["CEO"],owners:["Maria","Jonas"],
+    status:"Blocked",subStatus:"Waiting API",stateReason:"Dependency",resolution:null,isReopened:false,reopenCount:0,
+    createdAt:"2025-08-05",createdBy:"PM",updatedAt:"2025-08-15",updatedBy:"Maria",
+    startDate:"2025-08-06",dueDate:"2025-09-05",closedAt:null,blockedAt:"2025-08-14",unblockedAt:null,slaTarget:"2025-09-10",
+    storyPoints:13,estimateH:40,spentH:2,originalEstimateH:40,overtimeH:0,
+    budgetPlanned:8000,budgetUsed:900,costCenter:"CC-300",
+    kpi1:0.7,kpi2:0.62,kpi3:0.65,defectsFound:0,defectsFixed:0,testCases:0,testCoveragePct:0,codeChurn:10,commitCount:3,buildPassRatePct:60,
+    env:"Staging",city:"Munich",country:"DE",
+    tags:["ux","charts"],labels:["priority:P3"],attachments:["wireframe.fig"],links:["https://repo/pr/91"],ticketRefs:["AZ#333"],relatedDocs:["DesignGuide"],
+    description:"Widgets + filters + drill-down.",acceptance:"KPIs visible.",notes:"Blocked by API.",
+    pii:false,securityImpact:"Low",complianceArea:[],
+    priority:"P3"
+  },
+  {
+    id:104,title:"Refactor notification service",type:"Task",org:"TaskMan",businessUnit:"Ops",team:"Infra",
+    project:"TaskMan",epic:"Infra",featureId:"INF-22",parentId:null,linkedItems:["PR#51"],
+    component:"Notifications",module:"Queue",areaPath:"Products/TaskMan/Infra",iterationPath:"2025/S41",
+    release:"2025.8",version:"2.0.0",
+    assignee:"Niloofar",reviewer:"Board",reporter:"Ops",watchers:["Ops"],owners:["Ops"],
+    status:"Done",subStatus:"Refactored",stateReason:"Improvement",resolution:"Completed",isReopened:false,reopenCount:0,
+    createdAt:"2025-07-30",createdBy:"Ops",updatedAt:"2025-08-10",updatedBy:"Niloofar",
+    startDate:"2025-08-01",dueDate:"2025-08-10",closedAt:"2025-08-10",blockedAt:null,unblockedAt:null,slaTarget:"2025-08-20",
+    storyPoints:5,estimateH:16,spentH:16,originalEstimateH:16,overtimeH:0,
+    budgetPlanned:3000,budgetUsed:2200,costCenter:"CC-400",
+    kpi1:0.93,kpi2:0.88,kpi3:0.9,defectsFound:1,defectsFixed:1,testCases:8,testCoveragePct:55,codeChurn:22,commitCount:9,buildPassRatePct:95,
+    env:"Prod",city:"Hamburg",country:"DE",
+    tags:["infra","queues"],labels:["priority:P2"],attachments:[],links:["https://repo/pr/51"],ticketRefs:["AZ#444"],relatedDocs:["ADR-queue.md"],
+    description:"Replace legacy queue.",acceptance:"No message loss.",notes:"",
+    pii:false,securityImpact:"Medium",complianceArea:["SOX"],
+    priority:"P2"
+  }
+];
+
+/* -------------------- ابزارها -------------------- */
+const nowISO = ()=> new Date().toISOString().slice(0,10);
+const daysBetween = (d1,d2)=> Math.round((Date.parse(d2)-Date.parse(d1))/86400000*10)/10;
+const eqStatus = (s, t) => String(s||"")===String(t||"");
+const str = v => String(v ?? "");
+const num = v => Number(v);
+const isNum = v => Number.isFinite(Number(v));
+const ts  = v => Date.parse(v);
+const fmtPct = v => (v==null || isNaN(v)) ? "—" : (Number(v).toFixed(0)+"%");
+const toArr = v => Array.isArray(v) ? [...v].map(x=>String(x)) : (v ? [String(v)] : []);
+const escapeHtml = s => String(s??"").replace(/[&<>"']/g,m=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
+
+/* -------------------- Toast -------------------- */
+let __toastTimer = null;
+function showToast(msg, timeout=2500){
+  const toast = document.getElementById("toast");
+  if (__toastTimer) { clearTimeout(__toastTimer); __toastTimer = null; }
+  toast.textContent = msg;
+  toast.classList.add("show");
+  __toastTimer = setTimeout(()=> toast.classList.remove("show"), timeout);
+}
+
+/* -------------------- جدول اصلی -------------------- */
+let query = "", statusFilter = "ALL", selectedIds = new Set();
+const tbody = document.getElementById("tbody");
+const countEl = document.getElementById("count");
+const compareBtn = document.getElementById("compareBtn");
+
+function filtered(){
+  return tasks.filter(t=>{
+    const q = query.trim().toLowerCase();
+    const okQ = !q || t.title.toLowerCase().includes(q) || (t.assignee||"").toLowerCase().includes(q);
+    const okStatus = statusFilter==="ALL" ? true : t.status===statusFilter;
+    return okQ && okStatus;
+  });
+}
+function renderTable(){
+  const data = filtered();
+  countEl.textContent = `${data.length} مورد`;
+  tbody.innerHTML = data.map(t=>`
+    <tr>
+      <td><input type="checkbox" ${selectedIds.has(t.id)?'checked':''} onchange="toggleSelect(${t.id}, this.checked)"/></td>
+      <td>${t.id}</td>
+      <td style="text-align:right">${escapeHtml(t.title)}</td>
+      <td>${escapeHtml(t.assignee||"")}</td>
+      <td><span class="status ${t.status.replace(' ','')}">${t.status}</span></td>
+      <td>${escapeHtml(t.priority || "—")}</td>
+      <td class="nowrap">${t.dueDate || "—"}</td>
+      <td class="actions"><button onclick="quickCompare(${t.id})">Quick Compare</button></td>
+    </tr>
+  `).join("");
+  const cnt = selectedIds.size;
+  compareBtn.textContent = `Compare (${cnt})`;
+  compareBtn.disabled = cnt < 2;
+}
+window.toggleSelect = (id, checked)=>{ if(checked) selectedIds.add(id); else selectedIds.delete(id); renderTable(); };
+
+document.getElementById('q').addEventListener('input', e=>{ query=e.target.value; renderTable(); });
+document.getElementById('statusFilter').addEventListener('change', e=>{ statusFilter=e.target.value; renderTable(); });
+document.getElementById('selectAll').addEventListener('click', ()=>{ filtered().forEach(t=>selectedIds.add(t.id)); renderTable(); });
+document.getElementById('clearSel').addEventListener('click', ()=>{ selectedIds.clear(); renderTable(); });
+compareBtn.addEventListener('click', ()=> openCompare([...selectedIds], 'manual', false));
+renderTable();
+
+/* -------------------- مقایسه -------------------- */
+const ALL_FIELDS = Object.keys(REG);
+const GROUPS = [...new Set(ALL_FIELDS.map(k=>REG[k].group))];
+
+const cmpBackdrop = document.getElementById('cmpBackdrop');
+const cmpHost = document.getElementById('cmpHost');
+const viewModeSel = document.getElementById('viewMode');
+const onlyDiff = document.getElementById('onlyDiff');
+const baselineSel = document.getElementById('baseline');
+const sortVariance = document.getElementById('sortVariance');
+const groupFilter = document.getElementById('groupFilter');
+const fieldSearch = document.getElementById('fieldSearch');
+document.getElementById('closeCmp').addEventListener('click', closeCompare);
+cmpBackdrop.addEventListener('click', e=>{ if(e.target===cmpBackdrop) closeCompare(); });
+
+let compareItems = []; // objects
+let baselineId = null;
+
+/* origin: 'manual' | 'quick', silent: boolean */
+window.openCompare = function(ids, origin='manual', silent=false){
+  const idList = ids && ids.length ? ids : [...selectedIds];
+  compareItems = idList.map(id=>tasks.find(t=>t.id===id)).filter(Boolean);
+  if(compareItems.length < 2) { showToast("حداقل دو مورد برای مقایسه لازم است."); return; }
+
+  baselineSel.innerHTML = compareItems.map(t=>`<option value="${t.id}">#${t.id} – ${escapeHtml(t.title)}</option>`).join("");
+  baselineId = compareItems[0].id; baselineSel.value = String(baselineId);
+
+  groupFilter.innerHTML = `<option value="ALL">همه گروه‌ها</option>` + GROUPS.map(g=>`<option value="${g}">${g}</option>`).join("");
+  viewModeSel.value = "matrix";
+  onlyDiff.checked = false;
+  sortVariance.checked = false;
+  fieldSearch.value = "";
+
+  renderCompareView();
+  cmpBackdrop.style.display='flex';
+  cmpBackdrop.setAttribute('aria-hidden','false');
+
+  if (!silent) {
+    showToast((origin==='quick'?'Quick Compare: ':'Compare: ') + idList.map(i=>'#'+i).join(', '));
+  }
+}
+function closeCompare(){ cmpBackdrop.style.display='none'; cmpBackdrop.setAttribute('aria-hidden','true'); }
+
+/* ---- Quick Compare ---- */
+function currentFilteredIds(){
+  return filtered().map(t=>t.id);
+}
+window.quickCompare = function(id){
+  const base = id;
+  const selected = [...selectedIds].filter(x => x !== base);
+  let ids = [];
+  if (selected.length >= 1) {
+    ids = [base, ...selected]; // این ردیف + انتخاب‌ها
+  } else {
+    const vis = currentFilteredIds();
+    const idx = vis.indexOf(base);
+    const fallback = (idx >= 0 && idx < vis.length - 1) ? vis[idx+1] : vis[idx-1];
+    if (fallback == null) { showToast("برای Quick Compare حداقل دو ردیف لازم است."); return; }
+    ids = [base, fallback];
+  }
+  openCompare(ids, 'quick', true); // silent تا دوبل Toast نشه
+  baselineSel.value = String(base);
+  baselineSel.dispatchEvent(new Event('change'));
+  showToast(`Quick Compare: baseline #${base} vs ${ids.filter(x=>x!==base).map(x=>'#'+x).join(', ')}`);
+}
+
+viewModeSel.addEventListener('change', renderCompareView);
+onlyDiff.addEventListener('change', renderCompareView);
+baselineSel.addEventListener('change', e=>{ baselineId = Number(e.target.value); renderCompareView(); });
+sortVariance.addEventListener('change', renderCompareView);
+groupFilter.addEventListener('change', renderCompareView);
+fieldSearch.addEventListener('input', renderCompareView);
+
+/* --- نوع‌یابی برای calc و مقایسه ایمن --- */
+function inferType(v){
+  if (v == null) return "text";
+  if (Array.isArray(v)) return "list";
+  if (typeof v === "number") return "number";
+  if (typeof v === "boolean") return "boolean";
+  const t = ts(v);
+  if (isFinite(t)) return "date";
+  if (!isNaN(Number(v))) return "number";
+  return "text";
+}
+function getValue(row, key){
+  const def = REG[key];
+  if(!def) return row[key];
+  if(def.type==="calc"){ try{ return def.from(row); }catch{ return null; } }
+  return row[key];
+}
+function valuesForField(items, key){ return items.map(it => getValue(it,key)); }
+
+function equalAllByType(key, values){
+  let type = REG[key]?.type || "text";
+  if (type === "calc") type = inferType(values[0]);
+  switch (type){
+    case "number":  return values.every(v => num(v) === num(values[0]));
+    case "date":    return values.every(v => ts(v)  === ts(values[0]));
+    case "boolean": return values.every(v => !!v    === !!values[0]);
+    case "list": {
+      const norm = values.map(v => toArr(v).sort().join("|"));
+      return norm.every(v => v === norm[0]);
+    }
+    default:        return values.every(v => str(v) === str(values[0]));
+  }
+}
+function varianceScore(key, items){
+  const vals = items.map(it => getValue(it, key));
+  let type = REG[key]?.type || "text";
+  if (type === "calc") type = inferType(vals[0]);
+
+  let canon;
+  switch (type){
+    case "number":  canon = vals.map(v => String(num(v))); break;
+    case "date":    canon = vals.map(v => String(ts(v)));  break;
+    case "boolean": canon = vals.map(v => String(!!v));    break;
+    case "list":    canon = vals.map(v => toArr(v).sort().join("|")); break;
+    default:        canon = vals.map(v => str(v).toLowerCase());
+  }
+  return new Set(canon).size;
+}
+function fieldsSorted(items, fields){
+  if(!sortVariance.checked) return fields;
+  return [...fields].sort((a,b)=>varianceScore(b,items)-varianceScore(a,items));
+}
+function fieldListFiltered(){
+  const group = groupFilter.value;
+  const q = fieldSearch.value.trim().toLowerCase();
+  return Object.keys(REG).filter(k=>{
+    if(group !== "ALL" && REG[k].group !== group) return false;
+    if(q && !REG[k].t.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+/* --- رندر ویوها --- */
+function renderCompareView(){
+  const mode = viewModeSel.value;
+  if(mode==="matrix") renderMatrix();
+  else if(mode==="stacked") renderStacked();
+  else renderDelta();
+}
+function formatCellRaw(key, v){
+  const def = REG[key] || {};
+  if(def.type==="boolean") return v ? "Yes" : "No";
+  if(def.type==="list") return toArr(v).join(", ") || "—";
+  if(def.fmt) return def.fmt(v);
+  return (v==null || v==="") ? "—" : escapeHtml(v);
+}
+function formatCell(key, v){
+  if(key==="status"){
+    const cls = String(v||"").replace(' ','');
+    return `<span class="status ${cls}">${escapeHtml(v||"—")}</span>`;
+  }
+  return formatCellRaw(key, v);
+}
+function renderMatrix(){
+  const items = compareItems;
+  const fields = fieldsSorted(items, fieldListFiltered());
+  let thead = `<tr><th class="rowlabel">Field</th>${items.map(t=>`<th>#${t.id}<div class="muted" style="font-weight:400">${escapeHtml(t.title)}</div></th>`).join("")}</tr>`;
+  let rows = "";
+  fields.forEach(key=>{
+    const values = valuesForField(items, key);
+    if(onlyDiff.checked && equalAllByType(key, values)) return;
+    const allSame = equalAllByType(key, values);
+    rows += `<tr class="${allSame?'same':'diff'}">
+      <td class="rowlabel">${REG[key].t}</td>
+      ${values.map(v=>`<td>${formatCell(key, v)}</td>`).join("")}
+    </tr>`;
+  });
+  cmpHost.innerHTML = `
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead>${thead}</thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+function renderStacked(){
+  const items = compareItems;
+  const groups = {};
+  fieldListFiltered().forEach(k=>{
+    const g = REG[k].group; if(!groups[g]) groups[g]=[]; groups[g].push(k);
+  });
+  let html = "";
+  Object.entries(groups).forEach(([g,fs])=>{
+    const sortedFs = fieldsSorted(items, fs);
+    let inner = "";
+    sortedFs.forEach(key=>{
+      const vals = valuesForField(items, key);
+      if(onlyDiff.checked && equalAllByType(key, vals)) return;
+      const allSame = equalAllByType(key, vals);
+      inner += `
+        <div class="stack-row ${allSame?'':'diff'}">
+          <div><b>${REG[key].t}</b></div>
+          <div class="stack-values">
+            ${items.map((it,i)=>`<div class="pill">#${it.id}: ${formatCellRaw(key, vals[i])}</div>`).join("")}
+          </div>
+        </div>
+      `;
+    });
+    if(inner.trim()) html += `<div class="stack-group"><h3>${g}</h3>${inner}</div>`;
+  });
+  cmpHost.innerHTML = html || `<div class="muted">چیزی برای نمایش نیست.</div>`;
+}
+function formatDeltaCell(key, baseVal, v){
+  const def = REG[key] || {};
+  const type = def.type;
+  if(type==="number"){
+    if(isNum(baseVal)&&isNum(v)){
+      const d = num(v)-num(baseVal);
+      const pct = (num(baseVal)===0) ? null : (d/num(baseVal))*100;
+      return `${formatCellRaw(key,v)} &nbsp; <span class="${d>=0?'delta-plus':'delta-minus'}">Δ ${d.toFixed(2)}${pct!=null?` (${pct.toFixed(1)}%)`:''}</span>`;
+    }
+    return formatCellRaw(key,v);
+  }
+  if(type==="date"){
+    const da = ts(baseVal), db = ts(v);
+    if(isFinite(da)&&isFinite(db)){
+      const dd = (db-da)/86400000;
+      return `${formatCellRaw(key,v)} &nbsp; <span class="${dd>=0?'delta-plus':'delta-minus'}">Δ ${dd.toFixed(1)}d</span>`;
+    }
+    return formatCellRaw(key,v);
+  }
+  if(type==="list"){
+    const na = toArr(baseVal), nb = toArr(v);
+    const added = nb.filter(x=>!new Set(na).has(x)).length;
+    const removed = na.filter(x=>!new Set(nb).has(x)).length;
+    const badge = (added||removed) ? ` &nbsp; <span class="${added>=removed?'delta-plus':'delta-minus'}">+${added}/-${removed}</span>` : "";
+    return `${formatCellRaw(key,v)}${badge}`;
+  }
+  const same = String(formatCellRaw(key,v))===String(formatCellRaw(key,baseVal));
+  return same ? formatCellRaw(key,v) : `<b>${formatCellRaw(key,v)}</b>`;
+}
+function renderDelta(){
+  const items = compareItems;
+  const base = items.find(x=>x.id===baselineId) || items[0];
+  const others = items.filter(x=>x.id!==base.id);
+  const fields = fieldsSorted(items, fieldListFiltered());
+  let thead = `<tr><th class="rowlabel">Field</th><th class="rowlabel">Baseline<br>#${base.id}</th>${others.map(t=>`<th>#${t.id}<div class="muted" style="font-weight:400">${escapeHtml(t.title)}</div></th>`).join("")}</tr>`;
+  let rows = "";
+  fields.forEach(key=>{
+    const baseVal = getValue(base, key);
+    const values = [baseVal, ...others.map(it=>getValue(it,key))];
+    if(onlyDiff.checked && equalAllByType(key, values)) return;
+    const allSame = equalAllByType(key, values);
+    const tds = others.map(it=>`<td>${formatDeltaCell(key, baseVal, getValue(it,key))}</td>`).join("");
+    rows += `<tr class="${allSame?'same':'diff'}">
+      <td class="rowlabel">${REG[key].t}</td>
+      <td class="rowlabel">${formatCell(key, baseVal)}</td>
+      ${tds}
+    </tr>`;
+  });
+  cmpHost.innerHTML = `
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead>${thead}</thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* -------------------- Export -------------------- */
+document.getElementById('exportCsv').addEventListener('click', ()=>{
+  const { rows, headers } = currentViewAsRows();
+  const csv = [headers, ...rows].map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n");
+  downloadFile(csv, `compare_${viewModeSel.value}.csv`, "text/csv;charset=utf-8");
+  showToast("CSV exported");
+});
+document.getElementById('exportJson').addEventListener('click', ()=>{
+  const { rows, headers } = currentViewAsRows();
+  const list = rows.map(r=>{
+    const o = {}; headers.forEach((h,i)=> o[h]=r[i]); return o;
+  });
+  downloadFile(JSON.stringify(list,null,2), `compare_${viewModeSel.value}.json`, "application/json");
+  showToast("JSON exported");
+});
+function currentViewAsRows(){
+  const mode = viewModeSel.value;
+  if(mode==="matrix"){
+    const items = compareItems;
+    const fields = fieldsSorted(items, fieldListFiltered());
+    const headers = ["Field", ...items.map(t=>`#${t.id}`)];
+    const rows = [];
+    fields.forEach(key=>{
+      const vals = valuesForField(items,key);
+      if(onlyDiff.checked && equalAllByType(key, vals)) return;
+      rows.push([REG[key].t, ...vals.map(v=>stripHtml(formatCellRaw(key,v)))]);
+    });
+    return { headers, rows };
+  }else if(mode==="stacked"){
+    const items = compareItems;
+    const headers = ["Group","Field","Item","Value"];
+    const rows=[];
+    const groups = {};
+    fieldListFiltered().forEach(k=>{
+      const g = REG[k].group; if(!groups[g]) groups[g]=[]; groups[g].push(k);
+    });
+    Object.entries(groups).forEach(([g,fs])=>{
+      fieldsSorted(items, fs).forEach(key=>{
+        const vals = valuesForField(items,key);
+        if(onlyDiff.checked && equalAllByType(key, vals)) return;
+        items.forEach((it,i)=> rows.push([g, REG[key].t, `#${it.id}`, stripHtml(formatCellRaw(key,vals[i]))]));
+      });
+    });
+    return { headers, rows };
+  }else{ // delta
+    const items = compareItems;
+    const base = items.find(x=>x.id===baselineId) || items[0];
+    const others = items.filter(x=>x.id!==base.id);
+    const headers = ["Field","Baseline", ...others.map(t=>`#${t.id}`)];
+    const rows=[];
+    const fields = fieldsSorted(items, fieldListFiltered());
+    fields.forEach(key=>{
+      const baseVal = getValue(base,key);
+      const vals = others.map(it=>getValue(it,key));
+      const all = [baseVal, ...vals];
+      if(onlyDiff.checked && equalAllByType(key, all)) return;
+      rows.push([REG[key].t, stripHtml(formatCellRaw(key,baseVal)), ...vals.map(v=>stripHtml(formatCellRaw(key,v)))]);
+    });
+    return { headers, rows };
+  }
+}
+function stripHtml(s){ return String(s).replace(/<[^>]*>/g,''); }
+function downloadFile(content, filename, type){
+  const blob = new Blob([content], {type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href=url; a.download=filename; a.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>

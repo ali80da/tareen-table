@@ -1,0 +1,489 @@
+
+<!DOCTYPE html>
+<html data-theme="light">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Enterprise Tasks – Compare Suite • Loading-First & No-Scroll</title>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazir-font@v30.1.0/dist/font-face.min.css');
+  :root{
+    --bg:#f6f7fb; --card:#fff; --text:#0f172a; --muted:#6b7280;
+    --border:#e5e7eb; --head:#f3f4f6; --head1:#fafafa; --head2:#f4f6fb;
+    --accent:#4f46e5; --ring:#c7d2fe; --accent-weak:#eef2ff;
+    --same:#fafafa; --diff:#fff7ed; --shadow:0 10px 28px rgba(0,0,0,.08);
+    --scroll:#cfd4e4; --scroll-hover:#b9c0d8; --toast:#111827;
+    --heat-low:#ecfdf5; --heat-high:#fee2e2; --skeleton:#f2f3f7;
+    --overlay:rgba(15,23,42,.08);
+  }
+  [data-theme="dark"]{
+    --bg:#0b1020; --card:#0f1428; --text:#e5e7eb; --muted:#94a3b8;
+    --border:#1f2a44; --head:#121936; --head1:#111836; --head2:#10162f;
+    --accent:#7c90ff; --ring:#334155; --accent-weak:#1f2858;
+    --same:#0f1633; --diff:#1a223f; --shadow:0 16px 38px rgba(0,0,0,.55);
+    --scroll:#263252; --scroll-hover:#2f3c64; --toast:#0b1020;
+    --heat-low:#0f2a24; --heat-high:#2a0f12; --skeleton:#121a34;
+    --overlay:rgba(2,6,23,.25);
+  }
+  *{box-sizing:border-box; font-family:'Vazir', sans-serif !important;}
+  body{margin:0;color:var(--text);background:linear-gradient(180deg,#ffffff 0%, var(--bg) 60%, var(--bg) 100%)}
+  h1{font-size:20px;margin:18px 16px;font-weight:800}
+  .card{margin:12px 16px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px;background:linear-gradient(180deg,#fafafa,var(--head));border-bottom:1px solid var(--border)}
+  [data-theme="dark"] .toolbar{background:linear-gradient(180deg,var(--head1),var(--head2))}
+  .input,.select,.btn{height:38px}
+  .input{padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);outline:none}
+  .select{padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text)}
+  .btn{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+  .btn-primary{border-color:transparent;background:linear-gradient(135deg,#6366f1,var(--accent));color:#fff}
+  .muted{color:var(--muted)} .fsep{height:26px;width:1px;background:var(--border)}
+
+  /* Info */
+  .info{padding:14px 16px;background:var(--card);border-top:1px solid var(--border)}
+  .info h3{margin:0 0 8px 0;font-size:14px}
+  .info .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+
+  /* Data table (list) */
+  .list-wrap{max-height:none; overflow:hidden;}
+  table{width:100%;border-collapse:separate;border-spacing:0}
+  thead th{background:var(--head);border-bottom:1px solid var(--border);padding:10px;font-weight:800;text-align:center;font-size:13px;white-space:nowrap}
+  tbody td{border-bottom:1px solid var(--border);padding:10px;text-align:center;font-size:13px;background:var(--card)}
+  .status{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;border:1px solid var(--border)}
+  .Done{background:#10b98122;color:#34d399;border-color:#10b98144}
+  .InProgress{background:#6366f122;color:#a5b4ff;border-color:#6366f144}
+  .Blocked{background:#ef444422;color:#fda4af;border-color:#ef444444}
+  .sticky-1{position:sticky; right:0; background:var(--card); z-index:1; box-shadow:-1px 0 0 var(--border) inset}
+  .sticky-2{position:sticky; right:64px; background:var(--card); z-index:1; box-shadow:-1px 0 0 var(--border) inset}
+
+  /* Pagers (list + modal) */
+  .pager{display:flex;gap:8px;align-items:center;justify-content:center;padding:10px;border-top:1px solid var(--border);background:var(--head)}
+  .pager .btn{height:34px}
+  .meter{min-width:120px;height:10px;border-radius:999px;background:var(--head);border:1px solid var(--border);overflow:hidden}
+  .meter > span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#7c90ff);width:0%}
+
+  /* Skeleton */
+  .skeleton{background:linear-gradient(90deg, var(--skeleton) 25%, rgba(0,0,0,0) 37%, var(--skeleton) 63%); background-size: 400% 100%; animation: sk 1.2s ease-in-out infinite}
+  @keyframes sk{0%{background-position:100% 0}100%{background-position:-100% 0}}
+  .overlay{position:absolute; inset:0; background:var(--overlay); display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity .2s}
+  .overlay.show{opacity:1}
+
+  /* Modal */
+  .backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter: blur(2px);display:none;align-items:center;justify-content:center;padding:24px;z-index:60}
+  .modal{max-width:98vw;width:100%;max-height:94vh;overflow:hidden;background:var(--card);border-radius:16px;border:1px solid var(--border);box-shadow:0 24px 64px rgba(0,0,0,.25);display:flex;flex-direction:column}
+  .modal header{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;background:linear-gradient(180deg,var(--head1),var(--head2));border-bottom:1px solid var(--border)}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .content{position:relative; padding:10px 12px; overflow:auto}
+
+  /* Matrix */
+  .matrix-wrap{overflow:auto;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+  .matrix{border-collapse:separate;border-spacing:0;min-width:900px}
+  .matrix thead th,.matrix tbody td{border-bottom:1px solid var(--border);padding:8px 10px;vertical-align:top;background:var(--card)}
+  .matrix thead th{background:linear-gradient(180deg,var(--head1),var(--head2))}
+  .rowlabel{position:sticky;right:0;background:var(--card);z-index:3;white-space:nowrap;border-left:1px solid var(--border);font-weight:800}
+  .pcol{position:sticky;background:var(--card);z-index:2; box-shadow: -1px 0 0 var(--border) inset}
+  .pcol-head{z-index:4}
+  .pin{border:1px dashed var(--border);border-radius:8px;padding:4px 8px;font-size:12px;background:var(--card);cursor:pointer}
+  .pin.active{background:var(--accent-weak);border-color:var(--accent)}
+  .badge{display:inline-flex;gap:6px;align-items:center;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--card);font-size:12px}
+  .same td:not(.rowlabel){background:var(--same)} .diff td:not(.rowlabel){background:var(--diff)}
+  .delta-plus{background:#10b98122;border:1px solid #10b98144;border-radius:999px;padding:0 6px}
+  .delta-minus{background:#ef444422;border:1px solid #ef444444;border-radius:999px;padding:0 6px}
+
+  /* Toast */
+  #toast {visibility:hidden; min-width: 260px; background-color: var(--toast); color: #fff;
+    border-radius: 12px; padding: 12px 16px; position: fixed; z-index: 9999; left: 50%; bottom: 24px;
+    transform: translateX(-50%); font-size: 14px; opacity:0; box-shadow:var(--shadow);
+    transition: opacity .35s ease, bottom .35s ease; display:flex; gap:10px; align-items:center}
+  #toast.show {visibility: visible; opacity: 1; bottom: 44px;}
+</style>
+</head>
+<body>
+  <h1>لیست تسک‌ها + مقایسهٔ سازمانی (Loading‑First / No‑Scroll)</h1>
+
+  <section class="card" id="listCard" style="position:relative">
+    <div class="toolbar">
+      <input id="q" class="input" type="text" placeholder="جستجو در عنوان/مسئول…"/>
+      <select id="statusFilter" class="select" title="وضعیت">
+        <option value="ALL">همه وضعیت‌ها</option>
+        <option value="Draft">Draft</option>
+        <option value="ToDo">ToDo</option>
+        <option value="InProgress">In Progress</option>
+        <option value="Blocked">Blocked</option>
+        <option value="Review">Review</option>
+        <option value="Done">Done</option>
+      </select>
+      <button id="selectAll" class="btn">انتخاب همه</button>
+      <button id="clearSel" class="btn">حذف انتخاب</button>
+      <span class="fsep"></span>
+      <button id="compareBtn" class="btn btn-primary" disabled>Compare (0)</button>
+      <span class="fsep"></span>
+      <button id="infoBtn" class="btn">ℹ️ Info</button>
+      <label class="btn"><input type="checkbox" id="noScrollList" style="margin:0 0 0 8px"> No‑Scroll (List)</label>
+      <label class="btn"><input type="checkbox" id="preloadList" style="margin:0 0 0 8px" checked> Preload next</label>
+      <span class="muted" id="count" style="margin-inline-start:auto">— مورد</span>
+    </div>
+
+    <div id="infoPanel" class="info" style="display:none">
+      <h3>امکانات و راهنما</h3>
+      <div class="grid">
+        <div>مقایسه: Matrix / Delta / Stacked + Baseline صحیح و پین ستون</div>
+        <div>کاهش اسکرول: No‑Scroll در لیست و مودال با صفحه‌بندی خودکار</div>
+        <div>لودینگ اسکرولی: رندر ۱۰تایی + Skeleton + پیش‌بارگذاری صفحه بعد</div>
+        <div>Export CSV/JSON بر اساس نمای فعلی</div>
+      </div>
+    </div>
+
+    <div class="list-wrap" id="listWrap">
+      <table id="grid" aria-label="Tasks">
+        <thead>
+          <tr>
+            <th class="sticky-1" style="width:64px">انتخاب</th>
+            <th class="sticky-2" style="width:120px">ID</th>
+            <th>Title</th>
+            <th>Assignee</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th>Due</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="pager" id="listPager">
+      <button class="btn" id="prevList">قبلی</button>
+      <span class="muted" id="listPageInfo">صفحه 1/1</span>
+      <button class="btn" id="nextList">بعدی</button>
+      <span class="fsep"></span>
+      <div class="meter"><span id="listMeter"></span></div>
+    </div>
+    <div class="overlay" id="listOverlay"><div class="skeleton" style="width:160px;height:20px;border-radius:10px"></div></div>
+  </section>
+
+  <!-- Compare Modal -->
+  <div id="cmpBackdrop" class="backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document" id="modalRoot">
+      <header>
+        <div class="controls" style="gap:12px">
+          <span class="badge" id="baselineBadge">Baseline: —</span>
+          <select id="baseline" class="select" style="height:34px"></select>
+
+          <select id="viewMode" class="select" title="View">
+            <option value="matrix">Matrix</option>
+            <option value="stacked">Stacked</option>
+            <option value="delta">Delta</option>
+          </select>
+
+          <label class="btn" id="pinBaselineBtn">📌 Pin Baseline</label>
+          <label class="btn" id="unpinAllBtn">Unpin All</label>
+
+          <label class="btn"><input type="checkbox" id="onlyDiff" style="margin:0 0 0 8px"> فقط اختلاف‌ها</label>
+          <label class="btn"><input type="checkbox" id="sortVariance" style="margin:0 0 0 8px"> Sort by variance</label>
+          <label class="btn"><input type="checkbox" id="heatmap" style="margin:0 0 0 8px"> Heatmap</label>
+          <label class="btn"><input type="checkbox" id="noScroll" style="margin:0 0 0 8px"> No‑Scroll (Modal)</label>
+
+          <label class="badge">Rows/Page
+            <input id="rowsPerPage" type="number" class="input" style="width:70px;height:28px" min="5" value="12">
+          </label>
+          <label class="badge">Cols/Page
+            <input id="colsPerPage" type="number" class="input" style="width:70px;height:28px" min="2" value="4">
+          </label>
+
+          <span class="fsep"></span>
+          <button id="exportCsv" class="btn">Export CSV</button>
+          <button id="exportJson" class="btn">Export JSON</button>
+        </div>
+        <div class="controls">
+          <div class="meter" aria-label="Load progress"><span id="meterBar"></span></div>
+          <span class="muted" id="meterText" style="min-width:70px;text-align:center">0%</span>
+          <label class="btn"><input type="checkbox" id="themeToggle" style="margin:0 0 0 8px"> Dark</label>
+          <button id="closeCmp" class="btn">✕</button>
+        </div>
+      </header>
+
+      <div class="content" id="modalContent">
+        <div id="cmpHost"></div>
+        <div class="pager" id="modalPager">
+          <button class="btn" id="prevRows">ردیف قبلی</button>
+          <span class="muted" id="rowsInfo">Rows 1/1</span>
+          <button class="btn" id="nextRows">ردیف بعدی</button>
+          <span class="fsep"></span>
+          <button class="btn" id="prevCols">ستون قبلی</button>
+          <span class="muted" id="colsInfo">Cols 1/1</span>
+          <button class="btn" id="nextCols">ستون بعدی</button>
+        </div>
+        <div class="overlay" id="modalOverlay"><div class="skeleton" style="width:200px;height:20px;border-radius:10px"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ---------- Registry & Helpers ---------- */
+const REG={ id:{t:"ID",type:"number",group:"Identity"}, title:{t:"Title",type:"text",group:"Identity"},
+  assignee:{t:"Assignee",type:"text",group:"People"}, status:{t:"Status",type:"text",group:"Status"},
+  priority:{t:"Priority",type:"text",group:"Status"}, dueDate:{t:"Due",type:"date",group:"Time"},
+  estimateH:{t:"Estimate (h)",type:"number",group:"Effort"}, spentH:{t:"Spent (h)",type:"number",group:"Effort"},
+  storyPoints:{t:"Story Points",type:"number",group:"Effort"}, testCoveragePct:{t:"Coverage %",type:"number",group:"Quality"},
+  buildPassRatePct:{t:"Build Pass %",type:"number",group:"Quality"},
+  env:{t:"Environment",type:"text",group:"System"}, city:{t:"City",type:"text",group:"System"}, country:{t:"Country",type:"text",group:"System"},
+  progressPct:{t:"Progress %",type:"calc",group:"KPI",from:r=>(r.estimateH?Math.min((r.spentH/r.estimateH)*100,100):0), fmt:v=> (v==null?'—':(v.toFixed(0)+'%'))}
+};
+const ALL_FIELDS=Object.keys(REG);
+const nowISO = ()=> new Date().toISOString().slice(0,10);
+const daysBetween = (d1,d2)=> Math.round((Date.parse(d2)-Date.parse(d1))/86400000*10)/10;
+const str = v => String(v ?? ""); const num = v => Number(v); const ts  = v => Date.parse(v);
+const fmtPct = v => (v==null || isNaN(v)) ? "—" : (Number(v).toFixed(0)+"%");
+const escapeHtml = s => String(s??"").replace(/[&<>"']/g,m=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
+function formatCellRaw(key,v){ const def=REG[key]||{}; if(def.fmt) return def.fmt(v); return (v==null||v==="")?"—":escapeHtml(v); }
+function formatCell(key,v){ if(key==="status"){ const cls=String(v||"").replace(' ',''); return `<span class="status ${cls}">${escapeHtml(v||"—")}</span>`; } return formatCellRaw(key,v); }
+function getValue(row,key){ const def=REG[key]; if(!def) return row[key]; if(def.type==="calc"){ try{return def.from(row)}catch{return null} } return row[key]; }
+function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2000); }
+
+/* ---------- Sample data (200+) ---------- */
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function randInt(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+function randDate(startISO,endISO){ const s=Date.parse(startISO),e=Date.parse(endISO); const t=s+Math.random()*(e-s); return new Date(t).toISOString().slice(0,10); }
+function addDays(iso,d){ return new Date(Date.parse(iso)+d*86400000).toISOString().slice(0,10); }
+function genTasks(n,startId=200){
+  const titles = ["Integrate SSO","Optimize query","Migrate service","Implement cache","Fix NPE","Refine UX","Add metrics","CI/CD hardening","Payment webhook","Data pipeline","Search relevance"];
+  const people = ["Ali","Sara","Reza","Maryam","Omid","Hannah","Jonas","Niloofar","Saeed","Maria","Parsa","Leila"];
+  const cities = ["Berlin","Munich","Hamburg","Tehran","Shiraz","Isfahan","Paris","Prague","Warsaw","Madrid"];
+  const statuses = ["Draft","ToDo","InProgress","Blocked","Review","Done"];
+  const priorities = ["P1","P2","P3","P4"];
+  const arr=[]; for(let i=0;i<n;i++){
+    const id=startId+i, created=randDate("2025-06-15","2025-08-05"), start=addDays(created, randInt(0,7));
+    const due=addDays(start, randInt(3,30)); const estimate=randInt(8,64); const spent=Math.min(estimate + randInt(-4,10), Math.round(estimate*1.4));
+    arr.push({ id, title: pick(titles), assignee: pick(people), status: pick(statuses), priority: pick(priorities),
+      dueDate: due, estimateH: estimate, spentH: Math.max(0,spent), storyPoints:[3,5,8,13][randInt(0,3)],
+      testCoveragePct: randInt(30,95), buildPassRatePct: randInt(60,100),
+      env: pick(["Dev","Staging","Prod"]), city: pick(cities), country: pick(["DE","IR","FR","CZ","ES","PL"]) });
+  } return arr;
+}
+const tasks=[...genTasks(220,100)];
+
+/* ---------- List: No-Scroll pagination + Preload ---------- */
+let query="", statusFilter="ALL", selectedIds=new Set();
+let page=1, pageSize=10, totalPages=1, preloaded=null;
+const tbody=document.getElementById("tbody");
+const countEl=document.getElementById("count");
+const listMeter=document.getElementById("listMeter");
+const listPageInfo=document.getElementById("listPageInfo");
+const listOverlay=document.getElementById("listOverlay");
+const noScrollList=document.getElementById("noScrollList");
+const preloadList=document.getElementById("preloadList");
+
+function filtered(){
+  const q=query.trim().toLowerCase();
+  return tasks.filter(t=>{
+    const okQ=!q || t.title.toLowerCase().includes(q) || (t.assignee||"").toLowerCase().includes(q);
+    const okStatus = statusFilter==="ALL" ? true : t.status===statusFilter;
+    return okQ && okStatus;
+  });
+}
+let cache=filtered();
+function setCount(){ countEl.textContent = `${cache.length} مورد`; }
+function setMeter(pct){ listMeter.style.width = Math.max(0,Math.min(100,pct))+"%"; }
+function skeletonList(n){
+  tbody.innerHTML = Array.from({length:n}).map(()=>`
+    <tr>
+      <td class="sticky-1"><div class="skeleton" style="height:18px;border-radius:6px"></div></td>
+      <td class="sticky-2"><div class="skeleton" style="height:18px;border-radius:6px"></div></td>
+      <td colspan="6"><div class="skeleton" style="height:18px;border-radius:6px"></div></td>
+    </tr>`).join("");
+}
+function renderListPage(p, data){
+  const start=(p-1)*pageSize, end=Math.min(start+pageSize, data.length);
+  const slice = data.slice(start,end);
+  tbody.innerHTML = slice.map(t=>`
+    <tr>
+      <td class="sticky-1"><input type="checkbox" ${selectedIds.has(t.id)?'checked':''} onchange="toggleSelect(${t.id}, this.checked)"/></td>
+      <td class="sticky-2">${t.id}</td>
+      <td style="text-align:right">${escapeHtml(t.title)}</td>
+      <td>${escapeHtml(t.assignee||"")}</td>
+      <td>${formatCell("status",t.status)}</td>
+      <td>${escapeHtml(t.priority || "—")}</td>
+      <td>${t.dueDate||"—"}</td>
+      <td><button class="btn" onclick="quickCompare(${t.id})">Quick Compare</button></td>
+    </tr>`).join("");
+  listPageInfo.textContent = `صفحه ${p}/${totalPages}`;
+  setMeter( (end/data.length)*100 );
+}
+function computeAndRender(resetPage=true){
+  cache = filtered(); setCount();
+  totalPages = Math.max(1, Math.ceil(cache.length/pageSize));
+  if(resetPage) page=1;
+  skeletonList(Math.min(pageSize, cache.length || pageSize));
+  // staged paint
+  requestAnimationFrame(()=>{
+    renderListPage(page, cache);
+    if(preloadList.checked) preloadNext();
+  });
+}
+function preloadNext(){
+  const next=page+1; if(next>totalPages){ preloaded=null; return; }
+  // prepare HTML off-DOM to avoid wait on click
+  const start=(next-1)*pageSize, end=Math.min(start+pageSize, cache.length);
+  const slice=cache.slice(start,end);
+  preloaded = slice.map(t=>`
+    <tr>
+      <td class="sticky-1"><input type="checkbox" ${selectedIds.has(t.id)?'checked':''} onchange="toggleSelect(${t.id}, this.checked)"/></td>
+      <td class="sticky-2">${t.id}</td>
+      <td style="text-align:right">${escapeHtml(t.title)}</td>
+      <td>${escapeHtml(t.assignee||"")}</td>
+      <td>${formatCell("status",t.status)}</td>
+      <td>${escapeHtml(t.priority || "—")}</td>
+      <td>${t.dueDate||"—"}</td>
+      <td><button class="btn" onclick="quickCompare(${t.id})">Quick Compare</button></td>
+    </tr>`).join("");
+}
+document.getElementById('prevList').addEventListener('click',()=>{
+  if(page<=1) return; page--; listOverlay.classList.add('show');
+  setTimeout(()=>{ if(preloaded && page<totalPages) preloaded=null; renderListPage(page, cache); listOverlay.classList.remove('show'); preloadNext(); }, 80);
+});
+document.getElementById('nextList').addEventListener('click',()=>{
+  if(page>=totalPages) return; page++; listOverlay.classList.add('show');
+  setTimeout(()=>{
+    if(preloaded){ tbody.innerHTML=preloaded; preloaded=null; setMeter((page*pageSize/cache.length)*100); listPageInfo.textContent=`صفحه ${page}/${totalPages}`; listOverlay.classList.remove('show'); preloadNext(); }
+    else { renderListPage(page, cache); listOverlay.classList.remove('show'); preloadNext(); }
+  }, 80);
+});
+
+// No-Scroll (list): force pageSize based on viewport rows (approx.)
+function fitListPageSize(){
+  if(!noScrollList.checked){ pageSize=10; return; }
+  const rowH=44; // approx row height
+  const maxH=window.innerHeight - 260; // header/toolbars
+  pageSize=Math.max(5, Math.floor(maxH/rowH));
+}
+window.addEventListener('resize',()=>{ fitListPageSize(); computeAndRender(true); });
+
+/* selection + controls */
+function syncCompareBtn(){ const n=selectedIds.size; document.getElementById('compareBtn').textContent=`Compare (${n})`; document.getElementById('compareBtn').disabled=n<2; }
+window.toggleSelect=(id,checked)=>{ if(checked) selectedIds.add(id); else selectedIds.delete(id); syncCompareBtn(); };
+document.getElementById('q').addEventListener('input', e=>{ query=e.target.value; computeAndRender(true); });
+document.getElementById('statusFilter').addEventListener('change', e=>{ statusFilter=e.target.value; computeAndRender(true); });
+document.getElementById('selectAll').addEventListener('click', ()=>{ cache.forEach(t=>selectedIds.add(t.id)); syncCompareBtn(); showToast("همه انتخاب شدند"); });
+document.getElementById('clearSel').addEventListener('click', ()=>{ selectedIds.clear(); syncCompareBtn(); showToast("انتخاب‌ها حذف شد"); });
+document.getElementById('infoBtn').addEventListener('click', ()=>{ const p=document.getElementById('infoPanel'); p.style.display = p.style.display==='none' ? 'block' : 'none'; });
+document.getElementById('compareBtn').addEventListener('click', ()=> openCompare([...selectedIds]));
+document.getElementById('noScrollList').addEventListener('change', ()=>{ fitListPageSize(); computeAndRender(true); });
+document.getElementById('preloadList').addEventListener('change', ()=>{ preloaded=null; preloadNext(); });
+/* theme */
+document.getElementById('themeToggle').addEventListener('change', e=>{ document.body.setAttribute('data-theme', e.target.checked?'dark':'light'); });
+
+fitListPageSize(); computeAndRender(true);
+
+/* ---------- Modal Compare: No-Scroll pagination (rows/cols) + overlay ---------- */
+const cmpBackdrop=document.getElementById('cmpBackdrop');
+const cmpHost=document.getElementById('cmpHost');
+const viewModeSel=document.getElementById('viewMode');
+const onlyDiff=document.getElementById('onlyDiff');
+const baselineSel=document.getElementById('baseline');
+const groupFields=ALL_FIELDS; // simplified
+const meterBar=document.getElementById('meterBar');
+const meterText=document.getElementById('meterText');
+const modalOverlay=document.getElementById('modalOverlay');
+
+let compareItems=[], baselineId=null, pinnedIds=[];
+let rowsPage=1, colsPage=1, rowsPerPage=12, colsPerPage=4;
+let fieldsForView=[];
+
+function openCompare(ids){
+  const idList = ids && ids.length ? ids : [...selectedIds];
+  compareItems = idList.map(id=>tasks.find(t=>t.id===id)).filter(Boolean);
+  if(compareItems.length<2){ showToast("حداقل دو مورد انتخاب کنید"); return; }
+
+  baselineId = compareItems[0].id;
+  baselineSel.innerHTML = compareItems.map(t=>`<option value="${t.id}">#${t.id} – ${escapeHtml(t.title)}</option>`).join("");
+  baselineSel.value = String(baselineId);
+  document.getElementById('baselineBadge').textContent = `Baseline: #${baselineId}`;
+
+  rowsPage=1; colsPage=1; rowsPerPage = Number(document.getElementById('rowsPerPage').value||12);
+  colsPerPage = Number(document.getElementById('colsPerPage').value||4);
+  fieldsForView = groupFields.filter(k=> !onlyDiff.checked || !allEqual(valuesForField(compareItems,k)));
+
+  cmpBackdrop.style.display='flex'; cmpBackdrop.setAttribute('aria-hidden','false');
+  renderModal();
+}
+function closeCompare(){ cmpBackdrop.style.display='none'; cmpBackdrop.setAttribute('aria-hidden','true'); }
+document.getElementById('closeCmp').addEventListener('click', closeCompare);
+
+function valuesForField(items,key){ return items.map(it=>getValue(it,key)); }
+function allEqual(arr){ return arr.slice(1).every(v=> JSON.stringify(v)===JSON.stringify(arr[0])); }
+function setModalMeter(p){ meterBar.style.width=Math.round(p)+"%"; meterText.textContent=Math.round(p)+"%"; }
+
+function currentColsSlice(){
+  const start=(colsPage-1)*colsPerPage, end=Math.min(start+colsPerPage, compareItems.length);
+  return compareItems.slice(start,end);
+}
+function renderModal(){
+  modalOverlay.classList.add('show');
+  setTimeout(()=>{
+    const items=currentColsSlice();
+    const fields = fieldsForView.slice((rowsPage-1)*rowsPerPage, (rowsPage-1)*rowsPerPage + rowsPerPage);
+    const thead = `<tr>
+      <th class="rowlabel">Field</th>
+      ${items.map(t=>`<th><button class="pin" data-pin-id="${t.id}">📌</button> ${t.id===baselineId?`<span class="badge">Baseline</span>`:''} #${t.id}<div class="muted">${escapeHtml(t.title)}</div></th>`).join('')}
+    </tr>`;
+    const rows = fields.map(k=>{
+      const tds = items.map(it=> `<td>${formatCell(k, getValue(it,k))}</td>` ).join('');
+      return `<tr><td class="rowlabel">${REG[k].t}</td>${tds}</tr>`;
+    }).join('');
+    cmpHost.innerHTML = `<div class="matrix-wrap"><table class="matrix"><thead>${thead}</thead><tbody>${rows||'<tr><td class="rowlabel">—</td><td colspan="'+items.length+'">—</td></tr>'}</tbody></table></div>`;
+    setModalMeter( ((rowsPage-1)*rowsPerPage + (colsPage-1)*colsPerPage) / (fieldsForView.length + compareItems.length) * 100 );
+    modalOverlay.classList.remove('show');
+  }, 60);
+}
+
+/* modal controls */
+viewModeSel.addEventListener('change', ()=>{ rowsPage=1; colsPage=1; renderModal(); });
+onlyDiff.addEventListener('change', ()=>{ rowsPage=1; fieldsForView = groupFields.filter(k=> !onlyDiff.checked || !allEqual(valuesForField(compareItems,k))); renderModal(); });
+baselineSel.addEventListener('change', e=>{ baselineId=Number(e.target.value); document.getElementById('baselineBadge').textContent=`Baseline: #${baselineId}`; renderModal(); });
+document.getElementById('rowsPerPage').addEventListener('input', e=>{ rowsPerPage=Math.max(5, Number(e.target.value||12)); rowsPage=1; renderModal(); });
+document.getElementById('colsPerPage').addEventListener('input', e=>{ colsPerPage=Math.max(2, Number(e.target.value||4)); colsPage=1; renderModal(); });
+
+document.getElementById('prevRows').addEventListener('click', ()=>{ if(rowsPage>1){ rowsPage--; renderModal(); } });
+document.getElementById('nextRows').addEventListener('click', ()=>{ const max=Math.max(1, Math.ceil(fieldsForView.length/rowsPerPage)); if(rowsPage<max){ rowsPage++; renderModal(); } });
+document.getElementById('prevCols').addEventListener('click', ()=>{ if(colsPage>1){ colsPage--; renderModal(); } });
+document.getElementById('nextCols').addEventListener('click', ()=>{ const max=Math.max(1, Math.ceil(compareItems.length/colsPerPage)); if(colsPage<max){ colsPage++; renderModal(); } });
+
+/* Quick Compare in list */
+function currentFilteredIds(){ return cache.map(t=>t.id); }
+function quickCompare(id){
+  const vis=currentFilteredIds(); const idx=vis.indexOf(id);
+  const fallback=(idx>=0 && idx<vis.length-1) ? vis[idx+1] : vis[idx-1];
+  if(fallback==null){ showToast("برای Quick Compare حداقل دو ردیف لازم است."); return; }
+  openCompare([id,fallback]);
+}
+
+/* Export (current modal slice) */
+document.getElementById('exportCsv').addEventListener('click', ()=>{
+  if(!compareItems.length) return;
+  const items=currentColsSlice();
+  const fields=fieldsForView.slice((rowsPage-1)*rowsPerPage, (rowsPage-1)*rowsPerPage + rowsPerPage);
+  const headers=["Field", ...items.map(it=>`#${it.id}`)];
+  let csv = headers.join(",") + "\n";
+  fields.forEach(k=>{
+    const row=[REG[k].t, ...items.map(it=>String(formatCellRaw(k, getValue(it,k))).replace(/"/g,'""'))];
+    csv += row.map(v=>`"${v}"`).join(",") + "\n";
+  });
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download="compare_slice.csv"; a.click();
+});
+document.getElementById('exportJson').addEventListener('click', ()=>{
+  if(!compareItems.length) return;
+  const items=currentColsSlice();
+  const fields=fieldsForView.slice((rowsPage-1)*rowsPerPage, (rowsPage-1)*rowsPerPage + rowsPerPage);
+  const payload = items.map(it=>{
+    const o={}; fields.forEach(k=> o[REG[k].t]=getValue(it,k));
+    return {id:it.id,title:it.title, data:o};
+  });
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download="compare_slice.json"; a.click();
+});
+</script>
+</body>
+</html>

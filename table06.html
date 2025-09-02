@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Pro Tasks – Enterprise Compare (Dark + Pin + Heatmap + Presets)</title>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazir-font@v30.1.0/dist/font-face.min.css');
+
+  :root{
+    /* Light */
+    --bg: #f7f8fb;
+    --bg-card:#ffffff;
+    --text:#0f172a;
+    --muted:#6b7280;
+    --border:#e5e7eb;
+    --head:#f3f4f6;
+    --head-grad1:#fafafa; --head-grad2:#f4f6fb;
+    --ring:#c7d2fe;
+    --accent:#4f46e5;
+    --accent-weak:#eef2ff;
+
+    --same:#fafafa; --diff:#fff7ed;
+    --shadow:0 8px 24px rgba(0,0,0,.08);
+
+    --scroll:#cfd4e4;
+    --scroll-hover:#b9c0d8;
+    --toast:#111827;
+
+    --heat-low:#ecfdf5;     /* سبز خیلی روشن */
+    --heat-mid:#fef9c3;     /* زرد روشن */
+    --heat-high:#fee2e2;    /* قرمز خیلی روشن */
+  }
+  [data-theme="dark"]{
+    --bg:#0b1020;
+    --bg-card:#0f1428;
+    --text:#e5e7eb;
+    --muted:#94a3b8;
+    --border:#1f2a44;
+    --head:#121936;
+    --head-grad1:#111836; --head-grad2:#10162f;
+    --ring:#334155;
+    --accent:#7c90ff;
+    --accent-weak:#1f2858;
+
+    --same:#0f1633; --diff:#1a223f;
+    --shadow:0 12px 28px rgba(0,0,0,.5);
+
+    --scroll:#263252;
+    --scroll-hover:#2f3c64;
+    --toast:#0b1020;
+
+    --heat-low:#0f2a24;
+    --heat-mid:#2f2a0f;
+    --heat-high:#2a0f12;
+  }
+
+  *{box-sizing:border-box; font-family:'Vazir', sans-serif !important;}
+  html,body{height:100%}
+  body{margin:0;color:var(--text);background:linear-gradient(180deg,#ffffff 0%, var(--bg) 60%, var(--bg) 100%)}
+
+  h1{font-size:20px;margin:20px 16px;font-weight:800;letter-spacing:.2px}
+  .card{margin:12px 16px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--bg-card);box-shadow:var(--shadow);animation:fadeIn .3s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+  /* Toolbar */
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px;background:linear-gradient(180deg,#fafafa,var(--head));border-bottom:1px solid var(--border)}
+  [data-theme="dark"] .toolbar{background:linear-gradient(180deg,var(--head-grad1),var(--head-grad2))}
+  .toolbar > *{height:38px}
+  .input{padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-card);color:var(--text);outline:none;transition:.2s}
+  .input::placeholder{color:var(--muted)}
+  .input:focus{border-color:var(--accent); box-shadow:0 0 0 4px var(--ring)}
+  .select{padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg-card);color:var(--text);outline:none}
+  .btn{border:1px solid var(--border);background:var(--bg-card);color:var(--text);border-radius:10px;padding:8px 14px;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:8px}
+  .btn:hover{transform:translateY(-1px); box-shadow:0 6px 16px rgba(0,0,0,.08)}
+  .btn:disabled{opacity:.6;cursor:not-allowed;transform:none;box-shadow:none}
+  .btn-primary{border-color:transparent;background:linear-gradient(135deg,#6366f1,var(--accent));color:#fff}
+  .btn-primary:hover{filter:brightness(1.05)}
+  .muted{color:var(--muted)}
+  .fsep{height:26px;width:1px;background:var(--border)}
+
+  /* Table */
+  table{width:100%;border-collapse:separate;border-spacing:0}
+  thead th{background:var(--head);border-bottom:1px solid var(--border);padding:12px 10px;font-weight:800;text-align:center;font-size:13px;white-space:nowrap;position:sticky;top:0;z-index:1;color:var(--text)}
+  tbody td{border-bottom:1px solid var(--border);padding:12px 10px;text-align:center;font-size:13px;background:var(--bg-card);color:var(--text)}
+  tbody tr:hover td{background:rgba(127,148,255,.06)}
+  .nowrap{white-space:nowrap}
+  .status{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;border:1px solid var(--border)}
+  .Done{background:#10b98122;color:#34d399;border-color:#10b98144}
+  .InProgress{background:#6366f122;color:#a5b4ff;border-color:#6366f144}
+  .Blocked{background:#ef444422;color:#fda4af;border-color:#ef444444}
+  .Draft{background:#9ca3af22;color:#cbd5e1;border-color:#9ca3af44}
+  .actions{display:flex;gap:6px;justify-content:center}
+
+  /* Modal (BIG) */
+  .backdrop{position:fixed;inset:0;background:rgba(15,23,42,.40);backdrop-filter: blur(2px);display:none;align-items:center;justify-content:center;padding:24px;z-index:60}
+  .modal{max-width:95vw;width:100%;max-height:92vh;overflow:hidden;background:var(--bg-card);border-radius:16px;border:1px solid var(--border);box-shadow:0 24px 64px rgba(0,0,0,.25);display:flex;flex-direction:column;animation:pop .18s ease}
+  @keyframes pop{from{transform:translateY(6px);opacity:.8}to{transform:translateY(0);opacity:1}}
+  .modal header{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;background:linear-gradient(180deg,var(--head-grad1),var(--head-grad2));border-bottom:1px solid var(--border)}
+  .modal .content{padding:12px 16px;overflow:auto;background:linear-gradient(180deg,transparent,transparent)}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .chip{padding:5px 10px;border:1px dashed var(--border);border-radius:999px;background:var(--bg-card);color:var(--text)}
+  .switch{display:inline-flex;align-items:center;gap:8px}
+  .switch input{appearance:none;width:42px;height:24px;border-radius:999px;background:#c7c7d6;position:relative;outline:none;cursor:pointer;transition:.2s;border:1px solid var(--border)}
+  .switch input:checked{background:#7c90ff}
+  .switch input::after{content:"";position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+  .switch input:checked::after{right:20px}
+
+  /* Matrix + Pin */
+  .matrix-wrap{overflow:auto;border:1px solid var(--border);border-radius:12px;background:var(--bg-card)}
+  .matrix{border-collapse:separate;border-spacing:0;min-width:1000px}
+  .matrix thead th,.matrix tbody td{border-bottom:1px solid var(--border);padding:10px 12px;vertical-align:top;background:var(--bg-card);color:var(--text)}
+  .matrix thead th{background:linear-gradient(180deg,var(--head-grad1),var(--head-grad2))}
+  .rowlabel{position:sticky;right:0;background:var(--bg-card);z-index:3;white-space:nowrap;border-left:1px solid var(--border);font-weight:800}
+  .pcol{position:sticky;background:var(--bg-card);z-index:2; box-shadow: -1px 0 0 var(--border) inset}
+  .pcol-head{z-index:4}
+  .head-actions{display:flex;gap:6px;justify-content:center}
+  .pin{border:1px dashed var(--border);border-radius:8px;padding:4px 8px;font-size:12px;background:var(--bg-card);cursor:pointer}
+  .pin.active{background:var(--accent-weak);border-color:var(--accent)}
+
+  .same td:not(.rowlabel){background:var(--same)}
+  .diff td:not(.rowlabel){background:var(--diff)}
+  .delta-plus{background:#10b98122;border:1px solid #10b98144;border-radius:999px;padding:0 6px}
+  .delta-minus{background:#ef444422;border:1px solid #ef444444;border-radius:999px;padding:0 6px}
+  .outlier{outline:2px dashed #ef4444a6; border-radius:6px}
+  .rulehit{box-shadow:0 0 0 2px #7c90ff inset; border-radius:6px}
+
+  /* Stacked */
+  .stack-group{border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden;background:var(--bg-card)}
+  .stack-group h3{margin:0;background:linear-gradient(180deg,var(--head-grad1),var(--head-grad2));padding:10px 14px;font-size:14px}
+  .stack-row{display:grid;grid-template-columns:220px 1fr;gap:10px;padding:10px 14px;border-top:1px solid var(--border)}
+  .stack-row.diff{background:var(--diff)}
+  .stack-values{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{border:1px dashed var(--border);padding:2px 10px;border-radius:999px;font-size:12px;background:var(--bg-card);color:var(--text)}
+
+  /* Scrollbars */
+  *::-webkit-scrollbar{height:10px;width:10px}
+  *::-webkit-scrollbar-track{background:transparent}
+  *::-webkit-scrollbar-thumb{background:var(--scroll);border:2px solid transparent;border-radius:999px;background-clip:content-box}
+  *::-webkit-scrollbar-thumb:hover{background:var(--scroll-hover);border:2px solid transparent;border-radius:999px;background-clip:content-box}
+  .matrix-wrap, .modal .content{scrollbar-width:thin; scrollbar-color:var(--scroll) transparent;}
+
+  /* Toast */
+  #toast {visibility:hidden; min-width: 260px; background-color: var(--toast); color: #fff;
+    border-radius: 12px; padding: 12px 16px; position: fixed; z-index: 9999; left: 50%; bottom: 24px;
+    transform: translateX(-50%); font-size: 14px; opacity:0; box-shadow:var(--shadow);
+    transition: opacity .35s ease, bottom .35s ease; display:flex; gap:10px; align-items:center}
+  #toast.show {visibility: visible; opacity: 1; bottom: 44px;}
+  .toast-icon{width:18px;height:18px;display:inline-block}
+
+  .icon{width:16px;height:16px;vertical-align:-2px}
+</style>
+</head>
+<body>
+  <h1>لیست تسک‌ها + مقایسهٔ سازمانی (Enterprise)</h1>
+
+  <section class="card">
+    <div class="toolbar">
+      <input id="q" class="input" type="text" placeholder="جستجو در عنوان/مسئول…"/>
+      <select id="statusFilter" class="select" title="وضعیت">
+        <option value="ALL">همه وضعیت‌ها</option>
+        <option value="Draft">Draft</option>
+        <option value="ToDo">ToDo</option>
+        <option value="InProgress">In Progress</option>
+        <option value="Blocked">Blocked</option>
+        <option value="Review">Review</option>
+        <option value="Done">Done</option>
+      </select>
+      <button id="selectAll" class="btn">انتخاب همه</button>
+      <button id="clearSel" class="btn">حذف انتخاب</button>
+      <span class="fsep"></span>
+      <button id="compareBtn" class="btn btn-primary" disabled>Compare (0)</button>
+      <span class="muted" id="count" style="margin-inline-start:auto">— مورد</span>
+    </div>
+
+    <div style="overflow:auto; max-height:65vh;">
+      <table id="grid" aria-label="Tasks">
+        <thead>
+          <tr>
+            <th style="width:44px">انتخاب</th>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Assignee</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th class="nowrap">Due Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"><!-- rows --></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Compare Modal -->
+  <div id="cmpBackdrop" class="backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document">
+      <header>
+        <strong style="font-size:14px">Compare</strong>
+        <div class="controls">
+          <label class="switch muted">
+            Dark
+            <input id="themeToggle" type="checkbox" aria-label="Dark mode"/>
+          </label>
+
+          <select id="viewMode" class="select" title="View">
+            <option value="matrix">Matrix</option>
+            <option value="stacked">Stacked</option>
+            <option value="delta">Delta</option>
+          </select>
+
+          <label class="chip">Baseline:
+            <select id="baseline" class="select" style="height:28px;margin-inline:6px"></select>
+          </label>
+
+          <label class="chk chip"><input id="onlyDiff" type="checkbox" style="margin:0 6px 0 0"/> فقط اختلاف‌ها</label>
+          <label class="chk chip"><input id="sortVariance" type="checkbox" style="margin:0 6px 0 0"/> Sort by variance</label>
+
+          <label class="chip">Top-N:
+            <input id="topN" class="input" type="number" min="1" step="1" style="width:80px;height:28px" placeholder="همه"/>
+          </label>
+
+          <select id="groupFilter" class="select" title="گروه فیلد">
+            <option value="ALL">همه گروه‌ها</option>
+          </select>
+          <input id="fieldSearch" class="input" type="text" placeholder="جستجو در نام فیلد…"/>
+
+          <span class="fsep"></span>
+
+          <label class="chk chip"><input id="heatmap" type="checkbox" style="margin:0 6px 0 0"/> Heatmap (عددها)</label>
+          <label class="chk chip"><input id="markOutliers" type="checkbox" style="margin:0 6px 0 0"/> Outliers (±2σ)</label>
+
+          <span class="chip">
+            Rule:
+            <select id="ruleField" class="select" style="height:28px"></select>
+            <select id="ruleOp" class="select" style="height:28px">
+              <option value=">">&gt;</option>
+              <option value=">=">&ge;</option>
+              <option value="<">&lt;</option>
+              <option value="<=">&le;</option>
+              <option value="==">=</option>
+              <option value="!=">&ne;</option>
+            </select>
+            <input id="ruleVal" class="input" style="width:90px;height:28px" placeholder="value"/>
+            <button id="applyRule" class="btn" style="height:28px">Apply</button>
+            <button id="clearRule" class="btn" style="height:28px">Clear</button>
+          </span>
+
+          <span class="fsep"></span>
+          <button id="pinBaselineBtn" class="btn">📌 Pin Baseline</button>
+          <button id="unpinAllBtn" class="btn">Unpin All</button>
+
+          <span class="fsep"></span>
+          <input id="viewName" class="input" placeholder="نام View" style="width:140px"/>
+          <button id="saveView" class="btn">Save View</button>
+          <select id="loadView" class="select" title="Views" style="min-width:160px"><option value="">Load View…</option></select>
+          <button id="deleteView" class="btn">Delete View</button>
+
+          <span class="fsep"></span>
+          <button id="exportCsv" class="btn">Export CSV</button>
+          <button id="exportJson" class="btn">Export JSON</button>
+        </div>
+        <button id="closeCmp" class="btn" title="بستن">✕</button>
+      </header>
+      <div class="content">
+        <div id="cmpHost"><!-- views render here --></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* -------------------- Registry -------------------- */
+const REG = {
+  org:{t:"Org",type:"text",group:"Identity"}, businessUnit:{t:"Business Unit",type:"text",group:"Identity"},
+  team:{t:"Team",type:"text",group:"Identity"}, project:{t:"Project",type:"text",group:"Identity"},
+  epic:{t:"Epic",type:"text",group:"Identity"}, featureId:{t:"Feature ID",type:"text",group:"Identity"},
+  parentId:{t:"Parent ID",type:"text",group:"Identity"}, linkedItems:{t:"Linked Items",type:"list",group:"Identity"},
+  component:{t:"Component",type:"text",group:"Identity"}, module:{t:"Module",type:"text",group:"Identity"},
+  areaPath:{t:"Area Path",type:"text",group:"Identity"}, iterationPath:{t:"Iteration Path",type:"text",group:"Identity"},
+  release:{t:"Release",type:"text",group:"Identity"}, version:{t:"Version",type:"text",group:"Identity"},
+
+  id:{t:"ID",type:"number",group:"Identity"},
+  title:{t:"Title",type:"text",group:"Identity"},
+  type:{t:"Type",type:"enum",enum:["Task","Bug","Feature","Research"],group:"Identity"},
+
+  assignee:{t:"Assignee",type:"text",group:"People"},
+  reviewer:{t:"Reviewer",type:"text",group:"People"},
+  reporter:{t:"Reporter",type:"text",group:"People"},
+  watchers:{t:"Watchers",type:"list",group:"People"},
+  owners:{t:"Owners",type:"list",group:"People"},
+
+  status:{t:"Status",type:"enum",enum:["Draft","ToDo","InProgress","Blocked","Review","Done"],group:"Status"},
+  subStatus:{t:"Sub-status",type:"text",group:"Status"},
+  stateReason:{t:"State Reason",type:"text",group:"Status"},
+  resolution:{t:"Resolution",type:"text",group:"Status"},
+  isReopened:{t:"Reopened?",type:"boolean",group:"Status"},
+  reopenCount:{t:"Reopen Count",type:"number",group:"Status"},
+
+  createdAt:{t:"Created",type:"date",group:"Time"},
+  createdBy:{t:"Created By",type:"text",group:"Time"},
+  updatedAt:{t:"Updated",type:"date",group:"Time"},
+  updatedBy:{t:"Updated By",type:"text",group:"Time"},
+  startDate:{t:"Start",type:"date",group:"Time"},
+  dueDate:{t:"Due",type:"date",group:"Time"},
+  closedAt:{t:"Closed",type:"date",group:"Time"},
+  blockedAt:{t:"Blocked At",type:"date",group:"Time"},
+  unblockedAt:{t:"Unblocked At",type:"date",group:"Time"},
+  slaTarget:{t:"SLA Target",type:"date",group:"Time"},
+
+  storyPoints:{t:"Story Points",type:"number",group:"Effort"},
+  estimateH:{t:"Estimate (h)",type:"number",group:"Effort"},
+  spentH:{t:"Spent (h)",type:"number",group:"Effort"},
+  originalEstimateH:{t:"Original Estimate (h)",type:"number",group:"Effort"},
+  overtimeH:{t:"Overtime (h)",type:"number",group:"Effort"},
+
+  budgetPlanned:{t:"Budget Planned",type:"number",group:"Budget"},
+  budgetUsed:{t:"Budget Used",type:"number",group:"Budget"},
+  costCenter:{t:"Cost Center",type:"text",group:"Budget"},
+
+  kpi1:{t:"KPI-1",type:"number",group:"KPI"},
+  kpi2:{t:"KPI-2",type:"number",group:"KPI"},
+  kpi3:{t:"KPI-3",type:"number",group:"KPI"},
+  defectsFound:{t:"Defects Found",type:"number",group:"Quality"},
+  defectsFixed:{t:"Defects Fixed",type:"number",group:"Quality"},
+  testCases:{t:"Test Cases",type:"number",group:"Quality"},
+  testCoveragePct:{t:"Test Coverage %",type:"number",group:"Quality",fmt:(v)=>fmtPct(v)},
+  codeChurn:{t:"Code Churn",type:"number",group:"Quality"},
+  commitCount:{t:"Commit Count",type:"number",group:"Quality"},
+  buildPassRatePct:{t:"Build Pass Rate %",type:"number",group:"Quality",fmt:(v)=>fmtPct(v)},
+
+  env:{t:"Environment",type:"enum",enum:["Dev","Staging","Prod"],group:"System"},
+  city:{t:"City",type:"text",group:"System"},
+  country:{t:"Country",type:"text",group:"System"},
+
+  tags:{t:"Tags",type:"list",group:"Meta"},
+  labels:{t:"Labels",type:"list",group:"Meta"},
+  attachments:{t:"Attachments",type:"list",group:"Meta"},
+  links:{t:"Links",type:"list",group:"Meta"},
+  ticketRefs:{t:"Ticket Refs",type:"list",group:"Meta"},
+  relatedDocs:{t:"Related Docs",type:"list",group:"Meta"},
+  description:{t:"Description",type:"text",group:"Meta"},
+  acceptance:{t:"Acceptance",type:"text",group:"Meta"},
+  notes:{t:"Notes",type:"text",group:"Meta"},
+  pii:{t:"Contains PII?",type:"boolean",group:"Security"},
+  securityImpact:{t:"Security Impact",type:"enum",enum:["Low","Medium","High","Critical"],group:"Security"},
+  complianceArea:{t:"Compliance Areas",type:"list",group:"Security"},
+
+  remainingH:{t:"Remaining (h)",type:"calc",group:"Effort",from:r=>Math.max(((r.estimateH||0)-(r.spentH||0)),0)},
+  progressPct:{t:"Progress %",type:"calc",group:"KPI",from:r=>(r.estimateH?Math.min((r.spentH/r.estimateH)*100,100):0),fmt:(v)=>fmtPct(v)},
+  ageDays:{t:"Age (d)",type:"calc",group:"Time",from:r=>daysBetween(r.createdAt, nowISO())},
+  cycleTimeDays:{t:"Cycle Time (d)",type:"calc",group:"Time",from:r=>(r.closedAt&&r.startDate?daysBetween(r.startDate,r.closedAt):null)},
+  leadTimeDays:{t:"Lead Time (d)",type:"calc",group:"Time",from:r=>(r.closedAt&&r.createdAt?daysBetween(r.createdAt,r.closedAt):null)},
+  slaBreached:{t:"SLA Breached?",type:"calc",group:"Time",from:r=> (r.slaTarget && !eqStatus(r.status,"Done") && Date.now()>Date.parse(r.slaTarget)) },
+  onTrack:{t:"On Track",type:"calc",group:"Status",from:r=>{
+    const rem = Math.max(((r.estimateH||0)-(r.spentH||0)),0);
+    const daysLeft = r.dueDate ? daysBetween(nowISO(), r.dueDate) : 999;
+    return daysLeft >= (rem/6);
+  }},
+  deadlineRisk:{t:"Deadline Risk",type:"calc",group:"Status",from:r=>{
+    const rem = Math.max(((r.estimateH||0)-(r.spentH||0)),0);
+    const daysLeft = r.dueDate ? daysBetween(nowISO(), r.dueDate) : 999;
+    if(daysLeft < rem/6 - 2) return "High";
+    if(daysLeft < rem/6 + 1) return "Medium";
+    return "Low";
+  }}
+};
+
+/* -------------------- Sample Data (>150 tasks) -------------------- */
+const SEED = [
+  { id:101,title:"Implement login flow",type:"Feature",org:"Routinet",businessUnit:"Core",team:"App",
+    project:"Routinet",epic:"Auth Revamp",featureId:"AUTH-12",
+    component:"UI",module:"Auth",areaPath:"Products/Platform/Routinet",iterationPath:"2025/S42",
+    release:"2025.8",version:"1.2.0",
+    assignee:"Ali",reviewer:"Maria",reporter:"PM",watchers:["Jonas","Hannah"],owners:["Ali"],
+    status:"InProgress",subStatus:"Implementing",stateReason:"Planned",resolution:null,isReopened:false,reopenCount:0,
+    createdAt:"2025-08-01",createdBy:"PM",updatedAt:"2025-08-16",updatedBy:"Ali",
+    startDate:"2025-08-02",dueDate:"2025-08-25",closedAt:null,blockedAt:null,unblockedAt:null,slaTarget:"2025-08-28",
+    storyPoints:8,estimateH:24,spentH:12,originalEstimateH:20,overtimeH:1,
+    budgetPlanned:5000,budgetUsed:2400,costCenter:"CC-100",
+    kpi1:0.8,kpi2:0.6,kpi3:0.7,defectsFound:2,defectsFixed:1,testCases:20,testCoveragePct:62,codeChurn:120,commitCount:18,buildPassRatePct:92,
+    env:"Dev",city:"Berlin",country:"DE",
+    tags:["auth","frontend"],labels:["priority:P2"],attachments:["spec.pdf"],links:["https://repo/pr/45"],ticketRefs:["AZ#1234"],relatedDocs:["Confluence:Auth"],
+    description:"Add JWT login + refresh.",acceptance:"User stays logged in.",notes:"Backend endpoint confirmed.",
+    pii:false,securityImpact:"Medium",complianceArea:["GDPR"], priority:"P2"
+  },
+  { id:102,title:"Fix payment rounding",type:"Bug",org:"Platform",businessUnit:"Core",team:"API",
+    project:"Platform",epic:"Billing",featureId:"BILL-3",
+    component:"Payments",module:"Math",areaPath:"Products/Platform/Billing",iterationPath:"2025/S41",
+    release:"2025.8",version:"1.1.3",
+    assignee:"Saeed",reviewer:"Hannah",reporter:"Finance",watchers:["Ops"],owners:["Saeed"],
+    status:"Done",subStatus:"Merged",stateReason:"Fixed",resolution:"Resolved",isReopened:true,reopenCount:1,
+    createdAt:"2025-07-28",createdBy:"Finance",updatedAt:"2025-08-12",updatedBy:"Saeed",
+    startDate:"2025-07-30",dueDate:"2025-08-12",closedAt:"2025-08-12",blockedAt:null,unblockedAt:null,slaTarget:"2025-08-15",
+    storyPoints:3,estimateH:10,spentH:8,originalEstimateH:8,overtimeH:0,
+    budgetPlanned:2000,budgetUsed:1200,costCenter:"CC-200",
+    kpi1:0.9,kpi2:0.85,kpi3:0.88,defectsFound:5,defectsFixed:5,testCases:12,testCoveragePct:70,codeChurn:40,commitCount:12,buildPassRatePct:98,
+    env:"Prod",city:"Tehran",country:"IR",
+    tags:["billing","math"],labels:["priority:P1"],attachments:[],links:["https://repo/pr/71"],ticketRefs:["AZ#222"],relatedDocs:[],
+    description:"Rounding error for IRR.",acceptance:"Amounts match reports.",notes:"Deployed.",
+    pii:false,securityImpact:"Low",complianceArea:[], priority:"P1"
+  },
+  { id:103,title:"Create dashboard widgets",type:"Feature",org:"Vision",businessUnit:"Analytics",team:"Web",
+    project:"VisionMetrics",epic:"Dashboard",featureId:"DASH-1",
+    component:"Dashboard",module:"Widgets",areaPath:"Products/VM/Dashboard",iterationPath:"2025/S43",
+    release:"2025.9",version:"0.9.0",
+    assignee:"Maria",reviewer:"Jonas",reporter:"PM",watchers:["CEO"],owners:["Maria","Jonas"],
+    status:"Blocked",subStatus:"Waiting API",stateReason:"Dependency",resolution:null,isReopened:false,reopenCount:0,
+    createdAt:"2025-08-05",createdBy:"PM",updatedAt:"2025-08-15",updatedBy:"Maria",
+    startDate:"2025-08-06",dueDate:"2025-09-05",closedAt:null,blockedAt:"2025-08-14",unblockedAt:null,slaTarget:"2025-09-10",
+    storyPoints:13,estimateH:40,spentH:2,originalEstimateH:40,overtimeH:0,
+    budgetPlanned:8000,budgetUsed:900,costCenter:"CC-300",
+    kpi1:0.7,kpi2:0.62,kpi3:0.65,defectsFound:0,defectsFixed:0,testCases:0,testCoveragePct:0,codeChurn:10,commitCount:3,buildPassRatePct:60,
+    env:"Staging",city:"Munich",country:"DE",
+    tags:["ux","charts"],labels:["priority:P3"],attachments:["wireframe.fig"],links:["https://repo/pr/91"],ticketRefs:["AZ#333"],relatedDocs:["DesignGuide"],
+    description:"Widgets + filters + drill-down.",acceptance:"KPIs visible.",notes:"Blocked by API.",
+    pii:false,securityImpact:"Low",complianceArea:[], priority:"P3"
+  },
+  { id:104,title:"Refactor notification service",type:"Task",org:"TaskMan",businessUnit:"Ops",team:"Infra",
+    project:"TaskMan",epic:"Infra",featureId:"INF-22",
+    component:"Notifications",module:"Queue",areaPath:"Products/TaskMan/Infra",iterationPath:"2025/S41",
+    release:"2025.8",version:"2.0.0",
+    assignee:"Niloofar",reviewer:"Board",reporter:"Ops",watchers:["Ops"],owners:["Ops"],
+    status:"Done",subStatus:"Refactored",stateReason:"Improvement",resolution:"Completed",isReopened:false,reopenCount:0,
+    createdAt:"2025-07-30",createdBy:"Ops",updatedAt:"2025-08-10",updatedBy:"Niloofar",
+    startDate:"2025-08-01",dueDate:"2025-08-10",closedAt:"2025-08-10",blockedAt:null,unblockedAt:null,slaTarget:"2025-08-20",
+    storyPoints:5,estimateH:16,spentH:16,originalEstimateH:16,overtimeH:0,
+    budgetPlanned:3000,budgetUsed:2200,costCenter:"CC-400",
+    kpi1:0.93,kpi2:0.88,kpi3:0.9,defectsFound:1,defectsFixed:1,testCases:8,testCoveragePct:55,codeChurn:22,commitCount:9,buildPassRatePct:95,
+    env:"Prod",city:"Hamburg",country:"DE",
+    tags:["infra","queues"],labels:["priority:P2"],attachments:[],links:["https://repo/pr/51"],ticketRefs:["AZ#444"],relatedDocs:["ADR-queue.md"],
+    description:"Replace legacy queue.",acceptance:"No message loss.",notes:"",
+    pii:false,securityImpact:"Medium",complianceArea:["SOX"], priority:"P2"
+  }
+];
+/* generator for 150+ tasks */
+function genTasks(n, startId=200){
+  const titles = ["Integrate SSO","Optimize query","Migrate service","Implement cache","Fix NPE",
+    "Refine UX","Add metrics","CI/CD hardening","Payment webhook","i18n pass","Accessibility audit",
+    "Data pipeline","Model retrain","Feature gating","Error budget","Batch job","ETL step","Search relevance",
+    "Logging schema","Audit trail","Kubernetes upgrade","Queue tuning","API rate limit","Session store"];
+  const people = ["Ali","Sara","Reza","Maryam","Omid","Hannah","Jonas","Niloofar","Saeed","Maria","Parsa","Amir","Elham","Farhad","Leila"];
+  const cities = ["Berlin","Munich","Hamburg","Tehran","Shiraz","Isfahan","Paris","Prague","Warsaw","Madrid"];
+  const envs = ["Dev","Staging","Prod"];
+  const types = ["Task","Bug","Feature","Research"];
+  const statuses = ["Draft","ToDo","InProgress","Blocked","Review","Done"];
+  const priorities = ["P1","P2","P3","P4"];
+  const arr = [];
+  for(let i=0;i<n;i++){
+    const id = startId+i;
+    const created = randDate("2025-06-15","2025-08-05");
+    const start = addDays(created, randInt(0,7));
+    const due = addDays(start, randInt(3,30));
+    const closed = (Math.random()<0.45)? addDays(start, randInt(2,28)) : null;
+    const status = closed? "Done" : pick(statuses);
+    const estimate = randInt(8,64);
+    const spent = Math.min(estimate + randInt(-4,10), estimate*1.4);
+    const story = [3,5,8,13][randInt(0,3)];
+    const kp1 = +(Math.random()*1).toFixed(2);
+    const kp2 = +(Math.random()*1).toFixed(2);
+    const kp3 = +(Math.random()*1).toFixed(2);
+    const tCov = randInt(30,95);
+    const pass = randInt(60,100);
+    const ass = pick(people);
+    const item = {
+      id, title: pick(titles), type: pick(types),
+      org:"Corp", businessUnit: ["Core","Ops","Analytics","Growth"][randInt(0,3)], team:["Web","API","ML","App","Infra"][randInt(0,4)],
+      project:["Atlas","Vision","Routinet","Platform","TaskMan"][randInt(0,4)],
+      epic:["Auth","Billing","Reporting","Observability","Data"][randInt(0,4)],
+      featureId: "F-"+randInt(10,999), parentId: null, linkedItems:["PR#"+randInt(10,300)],
+      component:["UI","API","Worker","DB","Queue"][randInt(0,4)],
+      module:["Auth","Payments","Analytics","Search","Notify"][randInt(0,4)],
+      areaPath:"Products/"+["A","B","C"][randInt(0,2)], iterationPath:"2025/S"+randInt(35,48),
+      release:"2025."+randInt(7,12), version: `${randInt(0,3)}.${randInt(0,9)}.${randInt(0,9)}`,
+      assignee:ass, reviewer: pick(people), reporter: pick(["PM","QA","SRE","Finance","Ops"]),
+      watchers:[pick(people)], owners:[ass],
+      status, subStatus: status==="InProgress"?"Implementing": (status==="Blocked"?"Waiting":""),
+      stateReason: status==="Done"?"Fixed":"Planned", resolution: status==="Done"?"Resolved":null,
+      isReopened: Math.random()<0.2, reopenCount: randInt(0,2),
+      createdAt: created, createdBy: "System", updatedAt: addDays(created, randInt(1,25)), updatedBy: pick(people),
+      startDate: start, dueDate: due, closedAt: closed, blockedAt: (status==="Blocked"? addDays(start, randInt(1,6)) : null),
+      unblockedAt: null, slaTarget: addDays(due, randInt(0,3)),
+      storyPoints: story, estimateH: estimate, spentH: Math.max(0, Math.round(spent)), originalEstimateH: estimate-randInt(0,8), overtimeH: Math.max(0,randInt(0,4)),
+      budgetPlanned: randInt(1000,12000), budgetUsed: randInt(800,10000), costCenter: "CC-"+randInt(100,999),
+      kpi1: kp1, kpi2: kp2, kpi3: kp3, defectsFound: randInt(0,9), defectsFixed: randInt(0,9),
+      testCases: randInt(0,40), testCoveragePct: tCov, codeChurn: randInt(10,400), commitCount: randInt(0,40), buildPassRatePct: pass,
+      env: pick(envs), city: pick(cities), country: ["DE","IR","FR","CZ","ES","PL"][randInt(0,5)],
+      tags:["auto"], labels:["priority:"+pick(priorities)], attachments:[], links:[], ticketRefs:[], relatedDocs:[],
+      description:"—", acceptance:"—", notes:"—",
+      pii: Math.random()<0.05, securityImpact: pick(["Low","Medium","High","Critical"]),
+      complianceArea: (Math.random()<0.2?["GDPR"]:[]), priority: pick(priorities)
+    };
+    arr.push(item);
+  }
+  return arr;
+}
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function randInt(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+function randDate(startISO,endISO){
+  const s = Date.parse(startISO), e = Date.parse(endISO);
+  const t = s + Math.random()*(e-s);
+  return new Date(t).toISOString().slice(0,10);
+}
+function addDays(iso, d){
+  return new Date(Date.parse(iso)+d*86400000).toISOString().slice(0,10);
+}
+
+const tasks = [...SEED, ...genTasks(160, 200)]; // 4 seed + 160 generated = 164+
+
+/* -------------------- Utils -------------------- */
+const nowISO = ()=> new Date().toISOString().slice(0,10);
+const daysBetween = (d1,d2)=> Math.round((Date.parse(d2)-Date.parse(d1))/86400000*10)/10;
+const eqStatus = (s, t) => String(s||"")===String(t||"");
+const str = v => String(v ?? "");
+const num = v => Number(v);
+const isNum = v => Number.isFinite(Number(v));
+const ts  = v => Date.parse(v);
+const fmtPct = v => (v==null || isNaN(v)) ? "—" : (Number(v).toFixed(0)+"%");
+const toArr = v => Array.isArray(v) ? [...v].map(x=>String(x)) : (v ? [String(v)] : []);
+const escapeHtml = s => String(s??"").replace(/[&<>"']/g,m=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
+
+/* -------------------- Toast -------------------- */
+let __toastTimer = null;
+function showToast(msg, timeout=2400){
+  const toast = document.getElementById("toast");
+  if (__toastTimer) { clearTimeout(__toastTimer); __toastTimer = null; }
+  toast.innerHTML = `<span class="toast-icon">🔔</span><span>${msg}</span>`;
+  toast.classList.add("show");
+  __toastTimer = setTimeout(()=> toast.classList.remove("show"), timeout);
+}
+
+/* -------------------- Main Table -------------------- */
+let query = "", statusFilter = "ALL", selectedIds = new Set();
+const tbody = document.getElementById("tbody");
+const countEl = document.getElementById("count");
+const compareBtn = document.getElementById("compareBtn");
+
+function filtered(){
+  return tasks.filter(t=>{
+    const q = query.trim().toLowerCase();
+    const okQ = !q || t.title.toLowerCase().includes(q) || (t.assignee||"").toLowerCase().includes(q);
+    const okStatus = statusFilter==="ALL" ? true : t.status===statusFilter;
+    return okQ && okStatus;
+  });
+}
+function renderTable(){
+  const data = filtered();
+  countEl.textContent = `${data.length} مورد`;
+  tbody.innerHTML = data.map(t=>`
+    <tr>
+      <td><input type="checkbox" ${selectedIds.has(t.id)?'checked':''} onchange="toggleSelect(${t.id}, this.checked)"/></td>
+      <td>${t.id}</td>
+      <td style="text-align:right">${escapeHtml(t.title)}</td>
+      <td>${escapeHtml(t.assignee||"")}</td>
+      <td><span class="status ${String(t.status||'').replace(' ','')}">${t.status}</span></td>
+      <td>${escapeHtml(t.priority || "—")}</td>
+      <td class="nowrap">${t.dueDate || "—"}</td>
+      <td class="actions"><button class="btn" onclick="quickCompare(${t.id})">Quick Compare</button></td>
+    </tr>
+  `).join("");
+  const cnt = selectedIds.size;
+  compareBtn.textContent = `Compare (${cnt})`;
+  compareBtn.disabled = cnt < 2;
+}
+window.toggleSelect = (id, checked)=>{ if(checked) selectedIds.add(id); else selectedIds.delete(id); renderTable(); };
+
+document.getElementById('q').addEventListener('input', e=>{ query=e.target.value; renderTable(); });
+document.getElementById('statusFilter').addEventListener('change', e=>{ statusFilter=e.target.value; renderTable(); });
+document.getElementById('selectAll').addEventListener('click', ()=>{ filtered().forEach(t=>selectedIds.add(t.id)); renderTable(); showToast("همهٔ ردیف‌های قابل‌نمایش انتخاب شدند"); });
+document.getElementById('clearSel').addEventListener('click', ()=>{ selectedIds.clear(); renderTable(); showToast("انتخاب‌ها حذف شد"); });
+compareBtn.addEventListener('click', ()=> openCompare([...selectedIds], 'manual', false));
+renderTable();
+
+/* -------------------- Compare Modal + Controls -------------------- */
+const ALL_FIELDS = Object.keys(REG);
+const GROUPS = [...new Set(ALL_FIELDS.map(k=>REG[k].group))];
+
+const cmpBackdrop = document.getElementById('cmpBackdrop');
+const cmpHost = document.getElementById('cmpHost');
+const viewModeSel = document.getElementById('viewMode');
+const onlyDiff = document.getElementById('onlyDiff');
+const baselineSel = document.getElementById('baseline');
+const sortVariance = document.getElementById('sortVariance');
+const groupFilter = document.getElementById('groupFilter');
+const fieldSearch = document.getElementById('fieldSearch');
+const themeToggle = document.getElementById('themeToggle');
+const topN = document.getElementById('topN');
+const heatmap = document.getElementById('heatmap');
+const markOutliers = document.getElementById('markOutliers');
+const ruleField = document.getElementById('ruleField');
+const ruleOp = document.getElementById('ruleOp');
+const ruleVal = document.getElementById('ruleVal');
+document.getElementById('closeCmp').addEventListener('click', closeCompare);
+cmpBackdrop.addEventListener('click', e=>{ if(e.target===cmpBackdrop) closeCompare(); });
+
+document.getElementById('pinBaselineBtn').addEventListener('click', ()=>{ if(baselineId) togglePin(baselineId,true); });
+document.getElementById('unpinAllBtn').addEventListener('click', ()=>{ pinnedIds = []; applyPinning(); showToast("همهٔ پین‌ها برداشته شد"); });
+
+document.getElementById('applyRule').addEventListener('click', ()=>{ activeRule = readRule(); renderCompareView(); showToast("Rule applied"); });
+document.getElementById('clearRule').addEventListener('click', ()=>{ activeRule = null; ruleVal.value=""; renderCompareView(); showToast("Rule cleared"); });
+
+document.getElementById('saveView').addEventListener('click', saveView);
+document.getElementById('deleteView').addEventListener('click', deleteView);
+document.getElementById('loadView').addEventListener('change', e=>{ if(e.target.value) loadView(e.target.value); });
+
+let compareItems = []; // objects
+let baselineId = null;
+let pinnedIds = [];   // pinned item IDs
+let activeRule = null;
+
+function populateRuleFields(){
+  const numFields = ALL_FIELDS.filter(k=>{
+    const t = REG[k].type; return t==="number" || t==="calc";
+  });
+  ruleField.innerHTML = numFields.map(k=>`<option value="${k}">${REG[k].t}</option>`).join("");
+}
+populateRuleFields();
+
+function populateGroupFilter(){
+  groupFilter.innerHTML = `<option value="ALL">همه گروه‌ها</option>` + GROUPS.map(g=>`<option value="${g}">${g}</option>`).join("");
+}
+populateGroupFilter();
+
+/* origin: 'manual' | 'quick', silent: boolean */
+window.openCompare = function(ids, origin='manual', silent=false){
+  const idList = ids && ids.length ? ids : [...selectedIds];
+  compareItems = idList.map(id=>tasks.find(t=>t.id===id)).filter(Boolean);
+  if(compareItems.length < 2) { showToast("حداقل دو مورد برای مقایسه لازم است."); return; }
+
+  baselineSel.innerHTML = compareItems.map(t=>`<option value="${t.id}">#${t.id} – ${escapeHtml(t.title)}</option>`).join("");
+  baselineId = compareItems[0].id; baselineSel.value = String(baselineId);
+
+  viewModeSel.value = "matrix";
+  onlyDiff.checked = false;
+  sortVariance.checked = false;
+  fieldSearch.value = "";
+  topN.value = "";
+  heatmap.checked = false;
+  markOutliers.checked = false;
+  activeRule = null;
+  pinnedIds = [];
+
+  renderCompareView();
+  cmpBackdrop.style.display='flex';
+  cmpBackdrop.setAttribute('aria-hidden','false');
+
+  if (!silent) showToast((origin==='quick'?'Quick Compare: ':'Compare: ') + idList.map(i=>'#'+i).join(', '));
+}
+function closeCompare(){ cmpBackdrop.style.display='none'; cmpBackdrop.setAttribute('aria-hidden','true'); }
+
+/* ---- Theme ---- */
+themeToggle.addEventListener('change', (e)=>{
+  document.body.setAttribute('data-theme', e.target.checked ? 'dark' : 'light');
+});
+
+/* ---- Quick Compare ---- */
+function currentFilteredIds(){ return filtered().map(t=>t.id); }
+window.quickCompare = function(id){
+  const base = id;
+  const selected = [...selectedIds].filter(x => x !== base);
+  let ids = [];
+  if (selected.length >= 1) {
+    ids = [base, ...selected];
+  } else {
+    const vis = currentFilteredIds();
+    const idx = vis.indexOf(base);
+    const fallback = (idx >= 0 && idx < vis.length - 1) ? vis[idx+1] : vis[idx-1];
+    if (fallback == null) { showToast("برای Quick Compare حداقل دو ردیف لازم است."); return; }
+    ids = [base, fallback];
+  }
+  openCompare(ids, 'quick', true);
+  baselineSel.value = String(base);
+  baselineSel.dispatchEvent(new Event('change'));
+  showToast(`Quick Compare: baseline #${base} vs ${ids.filter(x=>x!==base).map(x=>'#'+x).join(', ')}`);
+}
+
+viewModeSel.addEventListener('change', renderCompareView);
+onlyDiff.addEventListener('change', renderCompareView);
+baselineSel.addEventListener('change', e=>{ baselineId = Number(e.target.value); renderCompareView(); });
+sortVariance.addEventListener('change', renderCompareView);
+groupFilter.addEventListener('change', renderCompareView);
+fieldSearch.addEventListener('input', renderCompareView);
+topN.addEventListener('input', renderCompareView);
+heatmap.addEventListener('change', renderCompareView);
+markOutliers.addEventListener('change', renderCompareView);
+
+/* --- Type inference for calc & safe comparisons --- */
+function inferType(v){
+  if (v == null) return "text";
+  if (Array.isArray(v)) return "list";
+  if (typeof v === "number") return "number";
+  if (typeof v === "boolean") return "boolean";
+  const t = ts(v);
+  if (isFinite(t)) return "date";
+  if (!isNaN(Number(v))) return "number";
+  return "text";
+}
+function getValue(row, key){
+  const def = REG[key];
+  if(!def) return row[key];
+  if(def.type==="calc"){ try{ return def.from(row); }catch{ return null; } }
+  return row[key];
+}
+function valuesForField(items, key){ return items.map(it => getValue(it,key)); }
+
+function equalAllByType(key, values){
+  let type = REG[key]?.type || "text";
+  if (type === "calc") type = inferType(values[0]);
+  switch (type){
+    case "number":  return values.every(v => num(v) === num(values[0]));
+    case "date":    return values.every(v => ts(v)  === ts(values[0]));
+    case "boolean": return values.every(v => !!v    === !!values[0]);
+    case "list": {
+      const norm = values.map(v => toArr(v).sort().join("|"));
+      return norm.every(v => v === norm[0]);
+    }
+    default:        return values.every(v => str(v) === str(values[0]));
+  }
+}
+function varianceScore(key, items){
+  const vals = items.map(it => getValue(it, key));
+  let type = REG[key]?.type || "text";
+  if (type === "calc") type = inferType(vals[0]);
+  let canon;
+  switch (type){
+    case "number":  canon = vals.map(v => String(num(v))); break;
+    case "date":    canon = vals.map(v => String(ts(v)));  break;
+    case "boolean": canon = vals.map(v => String(!!v));    break;
+    case "list":    canon = vals.map(v => toArr(v).sort().join("|")); break;
+    default:        canon = vals.map(v => str(v).toLowerCase());
+  }
+  return new Set(canon).size;
+}
+function fieldsSorted(items, fields){
+  let arr = [...fields];
+  if(sortVariance.checked) arr.sort((a,b)=>varianceScore(b,items)-varianceScore(a,items));
+  const n = parseInt(topN.value,10);
+  if(!isNaN(n) && n>0) arr = arr.slice(0, n);
+  return arr;
+}
+function fieldListFiltered(){
+  const group = groupFilter.value;
+  const q = fieldSearch.value.trim().toLowerCase();
+  return Object.keys(REG).filter(k=>{
+    if(group !== "ALL" && REG[k].group !== group) return false;
+    if(q && !REG[k].t.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+/* --- Highlight helpers --- */
+function linMap(x, min, max){
+  if(min===max) return 0.5;
+  return Math.max(0, Math.min(1, (x - min) / (max - min)));
+}
+function heatColor(p){
+  /* blend low -> mid -> high */
+  if(p<=0.5){
+    return `linear-gradient(0deg, var(--heat-low), var(--heat-low))`;
+  }
+  return `linear-gradient(0deg, var(--heat-high), var(--heat-high))`;
+}
+function stats(vals){
+  const arr = vals.map(Number).filter(v=>!isNaN(v));
+  const n = arr.length; if(n===0) return {mean:0,sd:0};
+  const mean = arr.reduce((a,b)=>a+b,0)/n;
+  const sd = Math.sqrt(arr.reduce((a,b)=>a+(b-mean)*(b-mean),0)/n);
+  return {mean, sd};
+}
+function readRule(){
+  const f = ruleField.value; const op = ruleOp.value; const v = ruleVal.value;
+  if(!f || v==="") return null;
+  const nv = Number(v);
+  const numeric = !isNaN(nv);
+  return {field:f, op, value: numeric? nv : v, numeric};
+}
+function ruleMatch(val, rule){
+  if(!rule) return false;
+  let a = val;
+  if(rule.numeric){ a = Number(val); if(isNaN(a)) return false; }
+  switch(rule.op){
+    case ">": return a>rule.value;
+    case ">=": return a>=rule.value;
+    case "<": return a<rule.value;
+    case "<=": return a<=rule.value;
+    case "==": return String(a)===String(rule.value);
+    case "!=": return String(a)!==String(rule.value);
+    default: return false;
+  }
+}
+
+/* --- Rendering views --- */
+function renderCompareView(){
+  const mode = viewModeSel.value;
+  if(mode==="matrix") renderMatrix();
+  else if(mode==="stacked") renderStacked();
+  else renderDelta();
+}
+
+/* formatters */
+function formatCellRaw(key, v){
+  const def = REG[key] || {};
+  if(def.type==="boolean") return v ? "Yes" : "No";
+  if(def.type==="list") return toArr(v).join(", ") || "—";
+  if(def.fmt) return def.fmt(v);
+  return (v==null || v==="") ? "—" : escapeHtml(v);
+}
+function formatCell(key, v){
+  if(key==="status"){
+    const cls = String(v||"").replace(' ','');
+    return `<span class="status ${cls}">${escapeHtml(v||"—")}</span>`;
+  }
+  return formatCellRaw(key, v);
+}
+
+/* ------- PINNING ------- */
+function applyPinning(){
+  const table = cmpHost.querySelector('table.matrix');
+  if(!table) return;
+
+  table.querySelectorAll('.pcol, .pcol-head').forEach(el=>{
+    el.classList.remove('pcol','pcol-head');
+    el.style.right = '';
+  });
+
+  const theadRow = table.tHead?.rows[0];
+  if(!theadRow) return;
+  const ths = [...theadRow.cells];
+
+  const rowLabelCells = [ths[0], ...[...table.tBodies[0].rows].map(r=>r.cells[0])];
+  rowLabelCells.forEach(el=>{ el.classList.add('pcol'); el.style.right = '0px'; });
+
+  const idToCol = {};
+  for(let i=1;i<ths.length;i++){
+    const txt = ths[i].textContent || '';
+    const m = txt.match(/#(\d+)/);
+    if(m){ idToCol[Number(m[1])] = i; }
+  }
+
+  const rowlabelWidth = ths[0].getBoundingClientRect().width;
+  let offset = rowlabelWidth;
+
+  pinnedIds.forEach(pid=>{
+    const colIdx = idToCol[pid];
+    if(colIdx==null) return;
+    const colCells = [ths[colIdx], ...[...table.tBodies[0].rows].map(r=>r.cells[colIdx])];
+    colCells.forEach(el=>{
+      el.classList.add('pcol');
+      if(el.tagName==='TH') el.classList.add('pcol-head');
+      el.style.right = offset+'px';
+    });
+    const w = ths[colIdx].getBoundingClientRect().width;
+    offset += w;
+  });
+
+  table.querySelectorAll('button[data-pin-id]').forEach(btn=>{
+    const id = Number(btn.getAttribute('data-pin-id'));
+    if(pinnedIds.includes(id)) btn.classList.add('active'); else btn.classList.remove('active');
+  });
+}
+function togglePin(id, toFront=false){
+  const idx = pinnedIds.indexOf(id);
+  if(idx>=0){ pinnedIds.splice(idx,1); }
+  else{
+    if(toFront) pinnedIds.unshift(id); else pinnedIds.push(id);
+  }
+  applyPinning();
+}
+
+/* ------- MATRIX ------- */
+function renderMatrix(){
+  const items = compareItems;
+  const fields = fieldsSorted(items, fieldListFiltered());
+
+  // precompute numeric stats for heatmap/outliers
+  const numStats = {};
+  fields.forEach(k=>{
+    let t = REG[k]?.type || "text"; if(t==="calc") t = inferType(getValue(items[0],k));
+    if(t==="number"){
+      const vals = valuesForField(items,k).map(Number).filter(v=>!isNaN(v));
+      if(vals.length) numStats[k] = {min: Math.min(...vals), max: Math.max(...vals), ...stats(vals)};
+    }
+  });
+
+  let thead = `<tr>
+      <th class="rowlabel">Field</th>
+      ${items.map(t=>`<th>
+        <div class="head-actions">
+          <button class="pin" data-pin-id="${t.id}" title="Pin/Unpin" onclick="togglePin(${t.id})">📌</button>
+        </div>
+        #${t.id}<div class="muted" style="font-weight:400">${escapeHtml(t.title)}</div>
+      </th>`).join("")}
+    </tr>`;
+  let rows = "";
+  fields.forEach(key=>{
+    const values = valuesForField(items, key);
+    if(onlyDiff.checked && equalAllByType(key, values)) return;
+    const allSame = equalAllByType(key, values);
+
+    let t = REG[key]?.type || "text"; if(t==="calc") t = inferType(values[0]);
+
+    const rowTds = values.map((v,i)=>{
+      let inner = formatCell(key, v);
+      let style = "", cls = "";
+
+      // Heatmap + Outliers + Rule
+      if(heatmap.checked && t==="number" && numStats[key]){
+        const pv = Number(v);
+        if(!isNaN(pv)){
+          const p = linMap(pv, numStats[key].min, numStats[key].max);
+          style += `background:${heatColor(p)};`;
+        }
+      }
+      if(markOutliers.checked && t==="number" && numStats[key]){
+        const pv = Number(v);
+        if(!isNaN(pv)){
+          const {mean, sd} = numStats[key];
+          if(sd>0 && Math.abs(pv-mean) >= 2*sd) cls += " outlier";
+        }
+      }
+      if(activeRule && key===activeRule.field){
+        const hit = ruleMatch(v, activeRule);
+        if(hit) cls += " rulehit";
+      }
+      return `<td class="${cls}" style="${style}">${inner}</td>`;
+    }).join("");
+
+    rows += `<tr class="${allSame?'same':'diff'}">
+      <td class="rowlabel">${REG[key].t}</td>
+      ${rowTds}
+    </tr>`;
+  });
+  cmpHost.innerHTML = `
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead>${thead}</thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+  applyPinning();
+}
+
+/* ------- STACKED ------- */
+function renderStacked(){
+  const items = compareItems;
+  const groups = {};
+  fieldListFiltered().forEach(k=>{
+    const g = REG[k].group; if(!groups[g]) groups[g]=[]; groups[g].push(k);
+  });
+  let html = "";
+  Object.entries(groups).forEach(([g,fs])=>{
+    const sortedFs = fieldsSorted(items, fs);
+    let inner = "";
+    sortedFs.forEach(key=>{
+      const vals = valuesForField(items, key);
+      if(onlyDiff.checked && equalAllByType(key, vals)) return;
+      const allSame = equalAllByType(key, vals);
+
+      const pills = items.map((it,i)=>{
+        const v = vals[i];
+        let cls = "pill";
+        if(activeRule && key===activeRule.field && ruleMatch(v, activeRule)) cls += " rulehit";
+        return `<div class="${cls}">#${it.id}: ${formatCellRaw(key, v)}</div>`;
+      }).join("");
+
+      inner += `
+        <div class="stack-row ${allSame?'':'diff'}">
+          <div><b>${REG[key].t}</b></div>
+          <div class="stack-values">${pills}</div>
+        </div>
+      `;
+    });
+    if(inner.trim()) html += `<div class="stack-group"><h3>${g}</h3>${inner}</div>`;
+  });
+  cmpHost.innerHTML = html || `<div class="muted">چیزی برای نمایش نیست.</div>`;
+}
+
+/* ------- DELTA ------- */
+function formatDeltaCell(key, baseVal, v){
+  const def = REG[key] || {};
+  const type = def.type;
+  if(type==="number"){
+    const a = Number(baseVal), b = Number(v);
+    if(isFinite(a)&&isFinite(b)){
+      const d = b-a;
+      const pct = (a===0) ? null : (d/a)*100;
+      return `${formatCellRaw(key,v)} &nbsp; <span class="${d>=0?'delta-plus':'delta-minus'}">Δ ${d.toFixed(2)}${pct!=null?` (${pct.toFixed(1)}%)`:''}</span>`;
+    }
+    return formatCellRaw(key,v);
+  }
+  if(type==="date"){
+    const da = ts(baseVal), db = ts(v);
+    if(isFinite(da)&&isFinite(db)){
+      const dd = (db-da)/86400000;
+      return `${formatCellRaw(key,v)} &nbsp; <span class="${dd>=0?'delta-plus':'delta-minus'}">Δ ${dd.toFixed(1)}d</span>`;
+    }
+    return formatCellRaw(key,v);
+  }
+  if(type==="list"){
+    const na = toArr(baseVal), nb = toArr(v);
+    const added = nb.filter(x=>!new Set(na).has(x)).length;
+    const removed = na.filter(x=>!new Set(nb).has(x)).length;
+    const badge = (added||removed) ? ` &nbsp; <span class="${added>=removed?'delta-plus':'delta-minus'}">+${added}/-${removed}</span>` : "";
+    return `${formatCellRaw(key,v)}${badge}`;
+  }
+  const same = String(formatCellRaw(key,v))===String(formatCellRaw(key,baseVal));
+  return same ? formatCellRaw(key,v) : `<b>${formatCellRaw(key,v)}</b>`;
+}
+function renderDelta(){
+  const items = compareItems;
+  const base = items.find(x=>x.id===baselineId) || items[0];
+  const others = items.filter(x=>x.id!==base.id);
+  const fields = fieldsSorted(items, fieldListFiltered());
+
+  // stats for heatmap/outliers per field across all
+  const numStats = {};
+  fields.forEach(k=>{
+    let t = REG[k]?.type || "text"; if(t==="calc") t = inferType(getValue(items[0],k));
+    if(t==="number"){
+      const vals = items.map(it => getValue(it,k)).map(Number).filter(v=>!isNaN(v));
+      if(vals.length) numStats[k] = {min: Math.min(...vals), max: Math.max(...vals), ...stats(vals)};
+    }
+  });
+
+  let thead = `<tr>
+      <th class="rowlabel">Field</th>
+      <th>
+        <div class="head-actions">
+          <button class="pin" data-pin-id="${base.id}" title="Pin/Unpin" onclick="togglePin(${base.id})">📌</button>
+        </div>
+        Baseline #${base.id}<div class="muted" style="font-weight:400">${escapeHtml(base.title)}</div>
+      </th>
+      ${others.map(t=>`<th>
+          <div class="head-actions">
+            <button class="pin" data-pin-id="${t.id}" title="Pin/Unpin" onclick="togglePin(${t.id})">📌</button>
+          </div>
+          #${t.id}<div class="muted" style="font-weight:400">${escapeHtml(t.title)}</div>
+        </th>`).join("")}
+    </tr>`;
+  let rows = "";
+  fields.forEach(key=>{
+    const baseVal = getValue(base, key);
+    const values = [baseVal, ...others.map(it=>getValue(it,key))];
+    if(onlyDiff.checked && equalAllByType(key, values)) return;
+    const allSame = equalAllByType(key, values);
+
+    const t = (REG[key]?.type==="calc") ? inferType(values[0]) : (REG[key]?.type || "text");
+
+    const tds = others.map(it=>{
+      const v = getValue(it,key);
+      let cell = formatDeltaCell(key, baseVal, v);
+      let style = "", cls = "";
+      if(heatmap.checked && t==="number" && numStats[key]){
+        const pv = Number(v);
+        if(!isNaN(pv)){
+          const p = linMap(pv, numStats[key].min, numStats[key].max);
+          style += `background:${heatColor(p)};`;
+        }
+      }
+      if(markOutliers.checked && t==="number" && numStats[key]){
+        const pv = Number(v);
+        if(!isNaN(pv)){
+          const {mean, sd} = numStats[key];
+          if(sd>0 && Math.abs(pv-mean) >= 2*sd) cls += " outlier";
+        }
+      }
+      if(activeRule && key===activeRule.field){
+        if(ruleMatch(v, activeRule)) cls += " rulehit";
+      }
+      return `<td class="${cls}" style="${style}">${cell}</td>`;
+    }).join("");
+
+    rows += `<tr class="${allSame?'same':'diff'}">
+      <td class="rowlabel">${REG[key].t}</td>
+      <td class="rowlabel">${formatCell(key, baseVal)}</td>
+      ${tds}
+    </tr>`;
+  });
+  cmpHost.innerHTML = `
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead>${thead}</thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+  applyPinning();
+}
+
+/* -------------------- Export -------------------- */
+document.getElementById('exportCsv').addEventListener('click', ()=>{
+  const { rows, headers } = currentViewAsRows();
+  const csv = [headers, ...rows].map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n");
+  downloadFile(csv, `compare_${viewModeSel.value}.csv`, "text/csv;charset=utf-8");
+  showToast("CSV exported");
+});
+document.getElementById('exportJson').addEventListener('click', ()=>{
+  const { rows, headers } = currentViewAsRows();
+  const list = rows.map(r=>{
+    const o = {}; headers.forEach((h,i)=> o[h]=r[i]); return o;
+  });
+  downloadFile(JSON.stringify(list,null,2), `compare_${viewModeSel.value}.json`, "application/json");
+  showToast("JSON exported");
+});
+function currentViewAsRows(){
+  const mode = viewModeSel.value;
+  if(mode==="matrix"){
+    const items = compareItems;
+    const fields = fieldsSorted(items, fieldListFiltered());
+    const headers = ["Field", ...items.map(t=>`#${t.id}`)];
+    const rows = [];
+    fields.forEach(key=>{
+      const vals = valuesForField(items,key);
+      if(onlyDiff.checked && equalAllByType(key, vals)) return;
+      rows.push([REG[key].t, ...vals.map(v=>stripHtml(formatCellRaw(key,v)))]);
+    });
+    return { headers, rows };
+  }else if(mode==="stacked"){
+    const items = compareItems;
+    const headers = ["Group","Field","Item","Value"];
+    const rows=[];
+    const groups = {};
+    fieldListFiltered().forEach(k=>{
+      const g = REG[k].group; if(!groups[g]) groups[g]=[]; groups[g].push(k);
+    });
+    Object.entries(groups).forEach(([g,fs])=>{
+      fieldsSorted(items, fs).forEach(key=>{
+        const vals = valuesForField(items,key);
+        if(onlyDiff.checked && equalAllByType(key, vals)) return;
+        items.forEach((it,i)=> rows.push([g, REG[key].t, `#${it.id}`, stripHtml(formatCellRaw(key,vals[i]))]));
+      });
+    });
+    return { headers, rows };
+  }else{ // delta
+    const items = compareItems;
+    const base = items.find(x=>x.id===baselineId) || items[0];
+    const others = items.filter(x=>x.id!==base.id);
+    const headers = ["Field","Baseline", ...others.map(t=>`#${t.id}`)];
+    const rows=[];
+    const fields = fieldsSorted(items, fieldListFiltered());
+    fields.forEach(key=>{
+      const baseVal = getValue(base,key);
+      const vals = others.map(it=>getValue(it,key));
+      const all = [baseVal, ...vals];
+      if(onlyDiff.checked && equalAllByType(key, all)) return;
+      rows.push([REG[key].t, stripHtml(formatCellRaw(key,baseVal)), ...vals.map(v=>stripHtml(formatCellRaw(key,v)))]);
+    });
+    return { headers, rows };
+  }
+}
+function stripHtml(s){ return String(s).replace(/<[^>]*>/g,''); }
+function downloadFile(content, filename, type){
+  const blob = new Blob([content], {type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href=url; a.download=filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* -------------------- Views (Presets) -------------------- */
+const VIEWS_KEY = "protasks_views";
+function saveView(){
+  const name = document.getElementById('viewName').value.trim();
+  if(!name){ showToast("نام View را وارد کنید"); return; }
+  const view = {
+    mode: viewModeSel.value,
+    baselineId, onlyDiff: onlyDiff.checked, sortVariance: sortVariance.checked,
+    group: groupFilter.value, fieldSearch: fieldSearch.value, topN: topN.value,
+    heatmap: heatmap.checked, outliers: markOutliers.checked, rule: activeRule,
+    pinned: [...pinnedIds],
+    ids: compareItems.map(x=>x.id),
+    theme: document.body.getAttribute('data-theme')||'light'
+  };
+  const store = JSON.parse(localStorage.getItem(VIEWS_KEY) || "{}");
+  store[name] = view;
+  localStorage.setItem(VIEWS_KEY, JSON.stringify(store));
+  refreshViews();
+  showToast("View ذخیره شد");
+}
+function loadView(name){
+  const store = JSON.parse(localStorage.getItem(VIEWS_KEY) || "{}");
+  const v = store[name]; if(!v){ showToast("View یافت نشد"); return; }
+  openCompare(v.ids, 'manual', true);
+  viewModeSel.value = v.mode;
+  baselineId = v.baselineId; baselineSel.value = String(baselineId);
+  onlyDiff.checked = v.onlyDiff;
+  sortVariance.checked = v.sortVariance;
+  groupFilter.value = v.group;
+  fieldSearch.value = v.fieldSearch;
+  topN.value = v.topN || "";
+  heatmap.checked = v.heatmap;
+  markOutliers.checked = v.outliers;
+  activeRule = v.rule || null;
+  pinnedIds = v.pinned || [];
+  document.body.setAttribute('data-theme', v.theme || 'light');
+  themeToggle.checked = (v.theme||'light')==='dark';
+  renderCompareView();
+  showToast(`View «${name}» اعمال شد`);
+}
+function deleteView(){
+  const sel = document.getElementById('loadView');
+  const name = sel.value;
+  if(!name){ showToast("ابتدا یک View انتخاب کنید"); return; }
+  const store = JSON.parse(localStorage.getItem(VIEWS_KEY) || "{}");
+  delete store[name];
+  localStorage.setItem(VIEWS_KEY, JSON.stringify(store));
+  refreshViews();
+  showToast("View حذف شد");
+}
+function refreshViews(){
+  const sel = document.getElementById('loadView');
+  const store = JSON.parse(localStorage.getItem(VIEWS_KEY) || "{}");
+  sel.innerHTML = `<option value="">Load View…</option>` + Object.keys(store).map(k=>`<option value="${k}">${k}</option>`).join("");
+}
+refreshViews();
+
+</script>
+</body>
+</html>
